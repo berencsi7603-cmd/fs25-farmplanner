@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FS25_FarmPlanner — All-in-One Production, Tractor & Savegame Suite</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="badge">FS25</span>
+      <div class="brand-text">
+        <div class="title-row">
+          <h1>FS25_FarmPlanner</h1>
+          <span id="planBadge" class="plan-badge free">FREE</span>
+        </div>
+        <p id="subtitle" class="muted">Gyártási profit, traktor-illesztés és vetésforgó egyablakos tervező</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <select id="langSelect" class="compact-select" aria-label="Language">
+        <option value="hu">HU</option>
+        <option value="en">EN</option>
+        <option value="de">DE</option>
+        <option value="pl">PL</option>
+        <option value="fr">FR</option>
+        <option value="es">ES</option>
+        <option value="it">IT</option>
+        <option value="cz">CZ</option>
+      </select>
+
+      <label class="btn secondary file-btn" title="FS25 savegame XML (placeables.xml / farmland.xml / vehicles.xml)">
+        <span id="btnXmlLabel">📂 XML Import</span>
+        <input type="file" id="xmlImportInput" accept=".xml" multiple hidden />
+      </label>
+
+      <button id="btnOpenProModal" class="btn pro-btn">⭐ PRO</button>
+    </div>
+  </header>
+
+  <main class="single-window">
+    <!-- BAL / FELSŐ VEZÉRLŐ OSZLOP -->
+    <div class="col-left">
+      <!-- 1. GYÁRTÁSI LÁNC & PROFIT (ProductionProfit_HUD + ProductionSupplyInfo képletekkel) -->
+      <section class="card">
+        <div class="card-head">
+          <h2 id="secProdTitle">1. Gyártási Profit & Alapanyag-szükséglet</h2>
+          <span class="chip">ProfitHUD + SupplyInfo</span>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="recipeSelect" id="lblRecipe">Termék / Gyártósor:</label>
+            <select id="recipeSelect"></select>
+          </div>
+          <div class="form-group">
+            <label for="targetAmount" id="lblTargetAmount">Cél mennyiség (L / év):</label>
+            <input type="number" id="targetAmount" value="24000" min="100" step="500" />
+          </div>
+        </div>
+
+        <div class="form-row-3">
+          <div class="form-group">
+            <label for="yieldBonus" id="lblYieldBonus">Hozambónusz:</label>
+            <select id="yieldBonus">
+              <option value="0">+0% (Alap)</option>
+              <option value="50">+50% (Trágya)</option>
+              <option value="75">+75% (Mész+Trágya)</option>
+              <option value="100" selected>+100% (Max bónusz)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="sellPrice" id="lblSellPrice">Eladási ár (€/1000L):</label>
+            <input type="number" id="sellPrice" value="3400" min="1" step="50" />
+          </div>
+          <div class="form-group">
+            <label for="stockLevel" id="lblStockLevel">Jelenlegi készlet (L):</label>
+            <input type="number" id="stockLevel" value="12000" min="0" step="500" />
+          </div>
+        </div>
+
+        <div id="prodKpis" class="kpi-strip"></div>
+        <div id="prodDetails" class="list-stack"></div>
+      </section>
+
+      <!-- 2. TRAKTOR & MUNKAGÉP PÁROSÍTÓ (TractorMatchShop képletekkel) -->
+      <section class="card">
+        <div class="card-head">
+          <h2 id="secTracTitle">2. Traktor & Munkagép Illesztő</h2>
+          <span class="chip">TractorMatchShop</span>
+        </div>
+
+        <div class="form-row-3">
+          <div class="form-group">
+            <label for="tractorHp" id="lblTractorHp">Vontató LE (HP):</label>
+            <input type="number" id="tractorHp" value="220" min="30" max="900" step="5" />
+          </div>
+          <div class="form-group">
+            <label for="terrainSlope" id="lblTerrain">Domborzat:</label>
+            <select id="terrainSlope">
+              <option value="1.0" selected>Sík (1.0x)</option>
+              <option value="1.15">Dombos (+15% LE)</option>
+              <option value="1.30">Meredek (+30% LE)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="implCategory" id="lblImplCat">Kategória:</label>
+            <select id="implCategory">
+              <option value="all">Összes</option>
+              <option value="3point">3-pontos függesztett</option>
+              <option value="trailed">Vontatott</option>
+              <option value="semi">Félpótkocsi (Kamion)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="tractorMatchList" class="table-scroll"></div>
+      </section>
+    </div>
+
+    <!-- JOBB / ALSÓ TÁBLA & SAVEGAME OSZLOP -->
+    <div class="col-right">
+      <section class="card full-height">
+        <div class="card-head">
+          <h2 id="secFieldTitle">3. Saját Farm Táblák & Vetésforgó</h2>
+          <div class="btn-group">
+            <button id="btnAddField" class="btn primary small-btn">+ Tábla</button>
+            <button id="btnExportJson" class="btn secondary small-btn">Mentés JSON</button>
+          </div>
+        </div>
+
+        <div id="savegameBanner" class="info-banner">
+          Töltsd be a <strong>placeables.xml</strong>, <strong>farmland.xml</strong> vagy <strong>vehicles.xml</strong> fájlokat az FS25 savegame mappából az automatikus szinkronhoz!
+        </div>
+
+        <div class="table-scroll">
+          <table class="compact-table">
+            <thead>
+              <tr>
+                <th id="thName">Tábla</th>
+                <th id="thHa">Ha</th>
+                <th id="thPrev">Elővetemény</th>
+                <th id="thCurr">Tervezett</th>
+                <th id="thSeason">Vetés / Aratás</th>
+                <th id="thBonus">Hatás</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="fieldsTbody"></tbody>
+          </table>
+        </div>
+
+        <div id="fieldTotals" class="totals-bar"></div>
+        <div id="importedFactoriesBox" class="imported-box"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- PRO LICENC MODAL -->
+  <div id="proModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>FS25_FarmPlanner PRO Aktiválás</h3>
+        <button id="btnCloseModal" class="icon-btn">✕</button>
+      </div>
+      <p class="muted">
+        A <strong>PRO verzió</strong> feloldja a korlátlan táblaszámot, a több fájlos FS25 Savegame XML tömeges beolvasást (gyárak + járműpark + földek egyszerre) és az összes összetett FS25 receptet.
+      </p>
+      <ul class="pro-perks">
+        <li>✔ Korlátlan szántóföld és gyártósor tervezése (Free limit: max. 3 tábla)</li>
+        <li>✔ Teljes FS25 Savegame XML elemző (vehicles.xml, placeables.xml, farmland.xml)</li>
+        <li>✔ Összetett gyártási láncok (Torta, Gabonapehely, Chips, Tejüzem)</li>
+      </ul>
+      <div class="form-group">
+        <label for="licenseInput">Licenckulcs (Itch.io / Patreon):</label>
+        <input type="text" id="licenseInput" placeholder="FS25-PRO-XXXX-XXXX" />
+      </div>
+      <div id="licenseMsg" class="license-msg"></div>
+      <div class="modal-actions">
+        <button id="btnActivatePro" class="btn pro-btn">Kulcs aktiválása</button>
+        <button id="btnDemoPro" class="btn secondary">PRO előnézet tesztelése</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
