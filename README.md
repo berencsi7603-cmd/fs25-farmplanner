@@ -2,7 +2,7 @@
 
 All-in-one, mobile-friendly single-window planner for **Farming Simulator 25** — combining production chain profitability, realistic tractor-to-implement matching, crop rotation planning, and direct FS25 savegame XML synchronization.
 
-👉 Live WebApp: https://https://github.com/berencsi7603-cmd/fs25-farmplanner
+👉 Live WebApp: https://github.com/berencsi7603-cmd/fs25-farmplanner
 
 ---
 
