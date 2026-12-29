@@ -1,5 +1,5 @@
 // FS25_FarmPlanner - Single-Window Dark Console WebApp
-// Integrates ProductionProfit_HUD, ProductionSupplyInfo, TractorMatchShop, Savegame XML, FarmPlannerExporter XML sync & Live Vote Counter
+// Integrates ProductionProfit_HUD, ProductionSupplyInfo, TractorMatchShop, Savegame XML, FarmPlannerExporter XML sync & Real Global Vote Counter
 
 const I18N = {
   hu: {
@@ -45,7 +45,7 @@ const I18N = {
     btnUnlockPro: "Szavazok & PRO Előnézet megnyitása",
     proUnlockedMsg: "Köszönjük a szavazatot! A PRO előnézet aktiválva lett ebben a böngészőben.",
     proLimitAlert: "A Free bétában maximum 3 tábla adható hozzá kézzel. Kattints a ⭐ PRO Várólista gombra az ingyenes PRO előnézet feloldásához!",
-    voteCounterLabel: "Szavazatok állása:",
+    voteCounterLabel: "Valós globális szavazatok:",
     voteOpt1: "XML / Savegame szinkron",
     voteOpt2: "Összetett gyárláncok",
     voteOpt3: "Állattenyésztés & Üvegház",
@@ -107,7 +107,7 @@ const I18N = {
     btnUnlockPro: "Vote & Unlock PRO Preview",
     proUnlockedMsg: "Thanks for voting! PRO Preview is now unlocked in this browser.",
     proLimitAlert: "Free Beta is limited to 3 manual fields. Click ⭐ PRO Waitlist to unlock the free PRO Preview!",
-    voteCounterLabel: "Community Votes:",
+    voteCounterLabel: "Live Global Votes:",
     voteOpt1: "XML / Savegame Sync",
     voteOpt2: "Complex Chains",
     voteOpt3: "Livestock & Greenhouse",
@@ -169,7 +169,7 @@ const I18N = {
     btnUnlockPro: "Abstimmen & PRO-Vorschau starten",
     proUnlockedMsg: "Danke für deine Stimme! Die PRO-Vorschau ist jetzt freigeschaltet.",
     proLimitAlert: "In der Free-Beta sind maximal 3 Felder manuell möglich. Klicke auf ⭐ PRO Warteliste!",
-    voteCounterLabel: "Stimmenstand:",
+    voteCounterLabel: "Globale Stimmen:",
     voteOpt1: "XML / Savegame-Sync",
     voteOpt2: "Komplexe Ketten",
     voteOpt3: "Tierfutter & Gewächshaus",
@@ -231,7 +231,7 @@ const I18N = {
     btnUnlockPro: "Głosuj i odblokuj podgląd PRO",
     proUnlockedMsg: "Dziękujemy za głos! Podgląd PRO został odblokowany.",
     proLimitAlert: "Darmowa Beta obsługuje maks. 3 pola ręcznie. Kliknij ⭐ Lista PRO!",
-    voteCounterLabel: "Wyniki głosowania:",
+    voteCounterLabel: "Głosy społeczności:",
     voteOpt1: "Synchronizacja XML",
     voteOpt2: "Złożone łańcuchy",
     voteOpt3: "Hodowla i Szklarnie",
@@ -293,7 +293,7 @@ const I18N = {
     btnUnlockPro: "Voter et activer l'aperçu PRO",
     proUnlockedMsg: "Merci pour votre vote ! L'aperçu PRO est activé.",
     proLimitAlert: "La Bêta gratuite est limitée à 3 champs manuels. Cliquez sur ⭐ Liste PRO !",
-    voteCounterLabel: "Votes de la communauté :",
+    voteCounterLabel: "Votes globaux :",
     voteOpt1: "Synchro XML / Savegame",
     voteOpt2: "Chaînes complexes",
     voteOpt3: "Élevage & Serres",
@@ -342,7 +342,9 @@ const IMPLEMENTS = [
 
 const CROPS = ["WHEAT", "BARLEY", "CANOLA", "SUNFLOWER", "SOYBEAN", "MAIZE", "POTATO", "SUGARBEET", "OAT", "GRASS"];
 
-const DEFAULT_VOTES = { xml: 12, chains: 9, livestock: 7, rotation: 5 };
+// Global CounterAPI namespace (starts from 0, shared across all users worldwide)
+const COUNTER_NS = "berencsi7603-fs25-farmplanner-beta";
+const VOTE_KEYS = ["xml", "chains", "livestock", "rotation"];
 
 let state = {
   lang: localStorage.getItem("fp_lang") || "hu",
@@ -359,7 +361,7 @@ let state = {
   ],
   xmlTractors: [],
   xmlFactories: [],
-  votes: JSON.parse(localStorage.getItem("fp_votes") || "null") || { ...DEFAULT_VOTES }
+  votes: JSON.parse(localStorage.getItem("fp_global_votes_cache") || "null") || { xml: 0, chains: 0, livestock: 0, rotation: 0 }
 };
 
 function t(key) {
@@ -367,19 +369,62 @@ function t(key) {
 }
 
 function getTotalVotes() {
-  return Object.values(state.votes).reduce((a, b) => a + b, 0);
+  return VOTE_KEYS.reduce((sum, k) => sum + (Number(state.votes[k]) || 0), 0);
+}
+
+async function fetchGlobalVotes() {
+  try {
+    const results = await Promise.all(
+      VOTE_KEYS.map(async key => {
+        const res = await fetch(`https://counterapi.com/api/${COUNTER_NS}/vote/${key}?readOnly=true`);
+        if (!res.ok) return null;
+        const data = await res.json();
+        return { key, val: Number(data.value) || 0 };
+      })
+    );
+    let updated = false;
+    results.forEach(item => {
+      if (item !== null) {
+        state.votes[item.key] = item.val;
+        updated = true;
+      }
+    });
+    if (updated) {
+      localStorage.setItem("fp_global_votes_cache", JSON.stringify(state.votes));
+      renderVoteCounter();
+    }
+  } catch (e) {
+    // Keep cached values if offline or blocked
+  }
+}
+
+async function submitGlobalVote(choiceKey) {
+  if (!VOTE_KEYS.includes(choiceKey)) return;
+  try {
+    const res = await fetch(`https://counterapi.com/api/${COUNTER_NS}/vote/${choiceKey}`);
+    if (res.ok) {
+      const data = await res.json();
+      state.votes[choiceKey] = Number(data.value) || ((state.votes[choiceKey] || 0) + 1);
+      localStorage.setItem("fp_global_votes_cache", JSON.stringify(state.votes));
+      renderVoteCounter();
+      return;
+    }
+  } catch (e) {
+    // Fallback below
+  }
+  state.votes[choiceKey] = (state.votes[choiceKey] || 0) + 1;
+  localStorage.setItem("fp_global_votes_cache", JSON.stringify(state.votes));
+  renderVoteCounter();
 }
 
 function renderVoteCounter() {
   const total = getTotalVotes();
 
-  // Topbar PRO button live badge count
   const proBtn = document.getElementById("proBtn");
   if (proBtn) {
     proBtn.textContent = `${t("proBtn")} (${total})`;
   }
 
-  // Modal detailed vote breakdown bars
   let box = document.getElementById("voteCounterBox");
   if (!box) {
     const statusMsg = document.getElementById("proStatusMsg");
@@ -406,7 +451,7 @@ function renderVoteCounter() {
 
   box.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
-      <strong style="color:#4ade80;">📊 ${t("voteCounterLabel")}</strong>
+      <strong style="color:#4ade80;">🌐 ${t("voteCounterLabel")}</strong>
       <span style="background:rgba(74,222,128,0.15);color:#4ade80;padding:0.1rem 0.45rem;border-radius:4px;font-weight:700;">${total}</span>
     </div>
     ${items.map(it => {
@@ -657,7 +702,8 @@ function handleJsonContent(jsonText) {
   try {
     const loaded = JSON.parse(jsonText);
     if (loaded && Array.isArray(loaded.fields)) {
-      state = { ...state, ...loaded };
+      const savedVotes = state.votes;
+      state = { ...state, ...loaded, votes: savedVotes };
       populateSelects();
       document.getElementById("stockInput").value = state.stockL;
       document.getElementById("yieldBonus").value = state.yieldBonus;
@@ -913,6 +959,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   applyTranslations();
   populateSelects();
+  fetchGlobalVotes();
 
   const recipeSelect = document.getElementById("recipeSelect");
   recipeSelect.addEventListener("change", () => {
@@ -984,25 +1031,33 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const proModal = document.getElementById("proModal");
   document.getElementById("proBtn").addEventListener("click", () => {
+    fetchGlobalVotes();
     renderVoteCounter();
     proModal.classList.remove("hidden");
   });
   document.getElementById("closeProModal").addEventListener("click", () => {
     proModal.classList.add("hidden");
   });
-  document.getElementById("unlockProBtn").addEventListener("click", () => {
+  document.getElementById("unlockProBtn").addEventListener("click", async () => {
     const choice = document.getElementById("proVoteSelect").value || "xml";
-    if (!localStorage.getItem("fp_voted_once")) {
-      state.votes[choice] = (state.votes[choice] || 0) + 1;
-      localStorage.setItem("fp_votes", JSON.stringify(state.votes));
-      localStorage.setItem("fp_voted_once", "1");
+    const btn = document.getElementById("unlockProBtn");
+    btn.disabled = true;
+
+    if (!localStorage.getItem("fp_global_voted_v1")) {
+      await submitGlobalVote(choice);
+      localStorage.setItem("fp_global_voted_v1", "1");
+    } else {
+      await fetchGlobalVotes();
     }
+
     state.proUnlocked = true;
     localStorage.setItem("fp_pro_preview", "1");
     applyTranslations();
     populateSelects();
     calculateProduction();
     renderVoteCounter();
+
+    btn.disabled = false;
     const msg = document.getElementById("proStatusMsg");
     msg.textContent = t("proUnlockedMsg");
     msg.style.color = "var(--accent)";
