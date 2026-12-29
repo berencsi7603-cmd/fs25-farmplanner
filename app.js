@@ -1,685 +1,846 @@
-// FS25_FarmPlanner — ProductionProfit_HUD + ProductionSupplyInfo + TractorMatchShop + Savegame XML + PRO Licensing
+// FS25_FarmPlanner - Single-Window Mobile-First WebApp
+// Integrates ProductionProfit_HUD, ProductionSupplyInfo, TractorMatchShop, Savegame XML & FarmPlannerExporter XML sync
 
 const I18N = {
   hu: {
-    subtitle: "Gyártási profit, traktor-illesztés és vetésforgó egyablakos tervező",
-    btnXmlLabel: "📂 XML Import",
-    secProdTitle: "1. Gyártási Profit & Alapanyag-szükséglet",
-    lblRecipe: "Termék / Gyártósor:",
-    lblTargetAmount: "Cél mennyiség (L / év):",
-    lblYieldBonus: "Hozambónusz:",
-    lblSellPrice: "Eladási ár (€/1000L):",
-    lblStockLevel: "Jelenlegi készlet (L):",
-    secTracTitle: "2. Traktor & Munkagép Illesztő",
-    lblTractorHp: "Vontató LE (HP):",
-    lblTerrain: "Domborzat:",
-    lblImplCat: "Kategória:",
-    secFieldTitle: "3. Saját Farm Táblák & Vetésforgó",
+    xmlImport: "📂 XML Import",
+    proBtn: "⭐ PRO Várólista",
+    proActiveBadge: "PRO PREVIEW",
+    p1Title: "1. Gyártási Profit & Készlet (ProfitHUD + SupplyInfo)",
+    lblRecipe: "Termék / Gyártósor",
+    lblStock: "Jelenlegi alapanyag (L)",
+    lblYieldBonus: "Tábla hozambónusz (%)",
+    lblPriceOverride: "Eladási ár (€ / 1000L)",
+    statNetProfit: "Nettó profit / 1000L",
+    statMargin: "Haszonkulcs",
+    statSupplyDuration: "Készlet hatótáv",
+    statReqHa: "Szükséges terület",
+    p2Title: "2. Traktor & Munkagép Párosító (TractorMatchShop)",
+    lblTractorHp: "Vontató teljesítmény (LE)",
+    lblTerrain: "Terepviszonyok",
+    terrFlat: "Sík terep (1.0x)",
+    terrHilly: "Dombos terep (1.15x)",
+    terrSteep: "Meredek lejtő (1.28x)",
+    lblCustomTractor: "Saját gép választása (XML)",
+    optManualHp: "-- Kézi LE megadás --",
+    matchProfileNote: "Ajánlott karakterisztika: ",
+    p3Title: "3. Táblák, Vetésforgó & Savegame Szinkron",
+    lblFieldName: "Tábla neve",
+    lblFieldHa: "Terület (ha)",
+    lblPrevCrop: "Elővetemény",
+    lblCurrCrop: "Tervezett növény",
     btnAddField: "+ Tábla",
-    btnExportJson: "Mentés JSON",
-    thName: "Tábla",
-    thHa: "Ha",
-    thPrev: "Elővetemény",
-    thCurr: "Tervezett",
-    thSeason: "Vetés / Aratás",
-    thBonus: "Hatás",
-    kpiProfit1000: "Profit / 1000 L",
-    kpiMargin: "Haszonkulcs",
-    kpiSupply: "Készlet hatótáv",
-    kpiLand: "Földigény",
-    tipCompact: "Rövid, fordulékony traktor",
-    tipHeavy: "Nehéz traktor / frontsúly",
-    tipNormal: "Kiegyensúlyozott vonóerő",
-    tipTruck: "Nyerges vontató (kamion)",
-    ownedTag: "[SAJÁT] "
+    btnExportJson: "💾 Mentés (JSON)",
+    btnImportJson: "📥 Betöltés",
+    xmlHint: "Tipp: A 📂 XML Import gombbal töltsd be a modSettings/FS25_FarmPlanner_Export.xml fájlt (egykattintásos teljes szinkron), vagy a savegame farmland / placeables / vehicles XML-t!",
+    proTitle: "⭐ FS25_FarmPlanner PRO — Várólista & Szavazás",
+    proDesc: "A nyilvános béta alatt ingyen kipróbálhatod a PRO funkciókat! Szavazz, melyik funkciót várod a legjobban:",
+    proFeat1: "Korlátlan táblaszám és teljes modSettings / savegame XML szinkron",
+    proFeat2: "Összetett gyártási láncok (Torta, Chips, Gabonapehely, Tejüzem)",
+    proFeat3: "Állattenyésztési takarmány- és üvegház-kalkulátor",
+    proFeat4: "Többéves vetésforgó optimalizáló & PDF/Excel export",
+    proVotePrompt: "Melyik funkció a legfontosabb számodra?",
+    proEmailPlaceholder: "Opcionális email / Discord név (értesítéshez)",
+    btnUnlockPro: "Szavazok & PRO Előnézet megnyitása",
+    proUnlockedMsg: "Köszönjük a szavazatot! A PRO előnézet aktiválva lett ebben a böngészőben.",
+    proLimitAlert: "A Free bétában maximum 3 tábla adható hozzá kézzel. Kattints a ⭐ PRO Várólista gombra az ingyenes PRO előnézet feloldásához!",
+    monthsUnit: "hó",
+    hoursUnit: "óra",
+    fitIdeal: "IDEÁLIS",
+    fitTight: "HATÁRESET",
+    fitWeak: "GYENGE",
+    profSemi: "Félpótkocsis vontató / Kamion (440+ LE ajánlott)",
+    profHeavy: "Nehéz vontató + orrsúly / ikerkerék",
+    profAgile: "Kompakt / fordulékony 3-pontos függesztéshez",
+    profBalanced: "Univerzális középkategóriás vontató",
+    rotGood: "+10% jó vetésforgó",
+    rotMono: "-15% monokultúra",
+    rotNeutral: "0% semleges",
+    xmlLoadedMsg: "XML sikeresen betöltve: "
   },
   en: {
-    subtitle: "Single-Window Production Profit, Tractor Match & Rotation Suite",
-    btnXmlLabel: "📂 Import XML",
-    secProdTitle: "1. Production Profit & Supply Range",
-    lblRecipe: "Product / Production Line:",
-    lblTargetAmount: "Target output (L / year):",
-    lblYieldBonus: "Yield bonus:",
-    lblSellPrice: "Sell price (€/1000L):",
-    lblStockLevel: "Current stock (L):",
-    secTracTitle: "2. Tractor & Implement Matcher",
-    lblTractorHp: "Tractor Power (HP):",
-    lblTerrain: "Terrain slope:",
-    lblImplCat: "Category:",
-    secFieldTitle: "3. Farm Fields & Crop Rotation",
+    xmlImport: "📂 XML Import",
+    proBtn: "⭐ PRO Waitlist",
+    proActiveBadge: "PRO PREVIEW",
+    p1Title: "1. Production Profit & Supply (ProfitHUD + SupplyInfo)",
+    lblRecipe: "Product / Production Line",
+    lblStock: "Current Input Stock (L)",
+    lblYieldBonus: "Field Yield Bonus (%)",
+    lblPriceOverride: "Sell Price (€ / 1000L)",
+    statNetProfit: "Net Profit / 1000L",
+    statMargin: "Profit Margin",
+    statSupplyDuration: "Supply Duration",
+    statReqHa: "Required Acreage",
+    p2Title: "2. Tractor & Implement Matcher (TractorMatchShop)",
+    lblTractorHp: "Tractor Power (HP)",
+    lblTerrain: "Terrain Conditions",
+    terrFlat: "Flat terrain (1.0x)",
+    terrHilly: "Hilly terrain (1.15x)",
+    terrSteep: "Steep slopes (1.28x)",
+    lblCustomTractor: "Select Owned Tractor (XML)",
+    optManualHp: "-- Manual HP Input --",
+    matchProfileNote: "Recommended profile: ",
+    p3Title: "3. Fields, Crop Rotation & Savegame Sync",
+    lblFieldName: "Field Name",
+    lblFieldHa: "Area (ha)",
+    lblPrevCrop: "Previous Crop",
+    lblCurrCrop: "Planned Crop",
     btnAddField: "+ Field",
-    btnExportJson: "Save JSON",
-    thName: "Field",
-    thHa: "Ha",
-    thPrev: "Previous",
-    thCurr: "Planned",
-    thSeason: "Sow / Harvest",
-    thBonus: "Effect",
-    kpiProfit1000: "Profit / 1000 L",
-    kpiMargin: "Gain Margin",
-    kpiSupply: "Supply Range",
-    kpiLand: "Land Needed",
-    tipCompact: "Agile, short-wheelbase tractor",
-    tipHeavy: "Heavy tractor or front weight",
-    tipNormal: "Balanced weight and traction",
-    tipTruck: "Semi-truck tractor unit",
-    ownedTag: "[OWNED] "
+    btnExportJson: "💾 Save (JSON)",
+    btnImportJson: "📥 Load",
+    xmlHint: "Tip: Use 📂 XML Import to load modSettings/FS25_FarmPlanner_Export.xml (one-click full sync) or savegame farmland / placeables / vehicles XML!",
+    proTitle: "⭐ FS25_FarmPlanner PRO — Waitlist & Feature Vote",
+    proDesc: "Try all PRO features for free during the Public Beta! Vote for the feature you want most:",
+    proFeat1: "Unlimited fields & full modSettings / savegame XML sync",
+    proFeat2: "Complex production chains (Cake, Potato Chips, Cereal, Dairy)",
+    proFeat3: "Livestock TMR feed & greenhouse water calculator",
+    proFeat4: "Multi-year crop rotation optimizer & Excel/PDF export",
+    proVotePrompt: "Which feature matters most to you?",
+    proEmailPlaceholder: "Optional email / Discord handle (for launch alert)",
+    btnUnlockPro: "Vote & Unlock PRO Preview",
+    proUnlockedMsg: "Thanks for voting! PRO Preview is now unlocked in this browser.",
+    proLimitAlert: "Free Beta is limited to 3 manual fields. Click ⭐ PRO Waitlist to unlock the free PRO Preview!",
+    monthsUnit: "mo",
+    hoursUnit: "hrs",
+    fitIdeal: "IDEAL",
+    fitTight: "TIGHT",
+    fitWeak: "UNDERPOWERED",
+    profSemi: "Semi-truck / Heavy hauler (440+ HP recommended)",
+    profHeavy: "Heavy tractor + front weight / duals",
+    profAgile: "Agile / compact tractor for 3-point hitch",
+    profBalanced: "All-round medium/large tractor",
+    rotGood: "+10% good rotation",
+    rotMono: "-15% monoculture",
+    rotNeutral: "0% neutral",
+    xmlLoadedMsg: "XML loaded successfully: "
   },
   de: {
-    subtitle: "Produktionsgewinn-, Traktor- & Fruchtfolge-Planer",
-    btnXmlLabel: "📂 XML Import",
-    secProdTitle: "1. Produktionsgewinn & Reichweite",
-    lblRecipe: "Produkt / Linie:",
-    lblTargetAmount: "Zielmenge (L / Jahr):",
-    lblYieldBonus: "Ertragsbonus:",
-    lblSellPrice: "Verkaufspreis (€/1000L):",
-    lblStockLevel: "Aktueller Vorrat (L):",
-    secTracTitle: "2. Traktor & Anbaugeräte-Abgleich",
-    lblTractorHp: "Traktorleistung (PS):",
-    lblTerrain: "Gelände:",
-    lblImplCat: "Kategorie:",
-    secFieldTitle: "3. Eigene Felder & Fruchtfolge",
+    xmlImport: "📂 XML Import",
+    proBtn: "⭐ PRO Warteliste",
+    proActiveBadge: "PRO VORSCHAU",
+    p1Title: "1. Produktionsgewinn & Vorrat (ProfitHUD + SupplyInfo)",
+    lblRecipe: "Produkt / Produktionslinie",
+    lblStock: "Aktueller Vorrat (L)",
+    lblYieldBonus: "Ertragsbonus (%)",
+    lblPriceOverride: "Verkaufspreis (€ / 1000L)",
+    statNetProfit: "Nettogewinn / 1000L",
+    statMargin: "Gewinnmarge",
+    statSupplyDuration: "Vorratsdauer",
+    statReqHa: "Benötigte Fläche",
+    p2Title: "2. Traktor & Geräte-Matcher (TractorMatchShop)",
+    lblTractorHp: "Traktorleistung (PS)",
+    lblTerrain: "Geländeprofil",
+    terrFlat: "Flaches Gelände (1.0x)",
+    terrHilly: "Hügeliges Gelände (1.15x)",
+    terrSteep: "Steile Hänge (1.28x)",
+    lblCustomTractor: "Eigener Traktor (XML)",
+    optManualHp: "-- Manuelle PS-Eingabe --",
+    matchProfileNote: "Empfohlenes Profil: ",
+    p3Title: "3. Felder, Fruchtfolge & Savegame-Sync",
+    lblFieldName: "Feldname",
+    lblFieldHa: "Fläche (ha)",
+    lblPrevCrop: "Vorfrucht",
+    lblCurrCrop: "Geplante Frucht",
     btnAddField: "+ Feld",
-    btnExportJson: "JSON Speichern",
-    thName: "Feld",
-    thHa: "Ha",
-    thPrev: "Vorfrucht",
-    thCurr: "Geplant",
-    thSeason: "Saat / Ernte",
-    thBonus: "Effekt",
-    kpiProfit1000: "Gewinn / 1000 L",
-    kpiMargin: "Marge",
-    kpiSupply: "Vorrat reicht",
-    kpiLand: "Flächenbedarf",
-    tipCompact: "Kompakter, wendiger Traktor",
-    tipHeavy: "Schwerer Traktor / Frontgewicht",
-    tipNormal: "Ausgewogene Zugkraft",
-    tipTruck: "Sattelzugmaschine (LKW)",
-    ownedTag: "[EIGENER] "
+    btnExportJson: "💾 Speichern",
+    btnImportJson: "📥 Laden",
+    xmlHint: "Tipp: Lade über 📂 XML Import die Datei modSettings/FS25_FarmPlanner_Export.xml (1-Klick-Sync) oder farmland / placeables / vehicles XML!",
+    proTitle: "⭐ FS25_FarmPlanner PRO — Warteliste & Abstimmung",
+    proDesc: "Teste alle PRO-Funktionen während der Public Beta kostenlos! Stimme ab:",
+    proFeat1: "Unbegrenzte Felder & kompletter XML-Sync",
+    proFeat2: "Komplexe Produktionsketten (Kuchen, Chips, Müsli, Molkerei)",
+    proFeat3: "Tierfutter- (TMR) & Gewächshaus-Rechner",
+    proFeat4: "Mehrjährige Fruchtfolge & Excel/PDF-Export",
+    proVotePrompt: "Welche Funktion ist dir am wichtigsten?",
+    proEmailPlaceholder: "Optionale E-Mail / Discord (für Benachrichtigung)",
+    btnUnlockPro: "Abstimmen & PRO-Vorschau starten",
+    proUnlockedMsg: "Danke für deine Stimme! Die PRO-Vorschau ist jetzt freigeschaltet.",
+    proLimitAlert: "In der Free-Beta sind maximal 3 Felder manuell möglich. Klicke auf ⭐ PRO Warteliste!",
+    monthsUnit: "Mon.",
+    hoursUnit: "Std.",
+    fitIdeal: "IDEAL",
+    fitTight: "KNAPP",
+    fitWeak: "ZU SCHWACH",
+    profSemi: "Sattelzugmaschine (440+ PS empfohlen)",
+    profHeavy: "Schwerer Traktor + Frontgewicht",
+    profAgile: "Wendiger Traktor für 3-Punkt-Anbau",
+    profBalanced: "Allround-Traktor",
+    rotGood: "+10% gute Fruchtfolge",
+    rotMono: "-15% Monokultur",
+    rotNeutral: "0% neutral",
+    xmlLoadedMsg: "XML erfolgreich geladen: "
   },
   pl: {
-    subtitle: "Zysk produkcji, dobór ciągnika i płodozmian w jednym oknie",
-    btnXmlLabel: "📂 Import XML",
-    secProdTitle: "1. Zysk Produkcji i Zapasy",
-    lblRecipe: "Produkt / Linia:",
-    lblTargetAmount: "Cel roczny (L / rok):",
-    lblYieldBonus: "Premia plonu:",
-    lblSellPrice: "Cena (€/1000L):",
-    lblStockLevel: "Obecny zapas (L):",
-    secTracTitle: "2. Dobór Ciągnika i Maszyn",
-    lblTractorHp: "Moc ciągnika (KM):",
-    lblTerrain: "Teren:",
-    lblImplCat: "Kategoria:",
-    secFieldTitle: "3. Pola Gospodarstwa i Płodozmian",
+    xmlImport: "📂 Import XML",
+    proBtn: "⭐ Lista PRO",
+    proActiveBadge: "PODGLĄD PRO",
+    p1Title: "1. Zysk Produkcji i Zapasy (ProfitHUD + SupplyInfo)",
+    lblRecipe: "Produkt / Linia produkcyjna",
+    lblStock: "Obecny zapas surowca (L)",
+    lblYieldBonus: "Premia do plonów (%)",
+    lblPriceOverride: "Cena sprzedaży (€ / 1000L)",
+    statNetProfit: "Zysk netto / 1000L",
+    statMargin: "Marża zysku",
+    statSupplyDuration: "Wystarczy na",
+    statReqHa: "Wymagany areał",
+    p2Title: "2. Dopasowanie Ciągnika (TractorMatchShop)",
+    lblTractorHp: "Moc ciągnika (KM)",
+    lblTerrain: "Ukształtowanie terenu",
+    terrFlat: "Teren płaski (1.0x)",
+    terrHilly: "Teren pagórkowaty (1.15x)",
+    terrSteep: "Strome zbocza (1.28x)",
+    lblCustomTractor: "Wybierz własny ciągnik (XML)",
+    optManualHp: "-- Ręczne wpisanie KM --",
+    matchProfileNote: "Zalecany profil: ",
+    p3Title: "3. Pola, Płodozmian i Synchronizacja XML",
+    lblFieldName: "Nazwa pola",
+    lblFieldHa: "Powierzchnia (ha)",
+    lblPrevCrop: "Przedplon",
+    lblCurrCrop: "Planowana uprawa",
     btnAddField: "+ Pole",
-    btnExportJson: "Zapisz JSON",
-    thName: "Pole",
-    thHa: "Ha",
-    thPrev: "Przedplon",
-    thCurr: "Planowana",
-    thSeason: "Siew / Zbiór",
-    thBonus: "Efekt",
-    kpiProfit1000: "Zysk / 1000 L",
-    kpiMargin: "Marża",
-    kpiSupply: "Zapas na",
-    kpiLand: "Wymagany areał",
-    tipCompact: "Zwrotny ciągnik",
-    tipHeavy: "Ciężki ciągnik lub obciążnik",
-    tipNormal: "Zrównoważona siła uciągu",
-    tipTruck: "Ciągnik siodłowy",
-    ownedTag: "[WŁASNY] "
+    btnExportJson: "💾 Zapisz",
+    btnImportJson: "📥 Wczytaj",
+    xmlHint: "Wskazówka: Wczytaj plik modSettings/FS25_FarmPlanner_Export.xml (pełna synchronizacja) lub farmland / placeables / vehicles XML!",
+    proTitle: "⭐ FS25_FarmPlanner PRO — Lista oczekujących",
+    proDesc: "Wypróbuj funkcje PRO za darmo w wersji Beta! Zagłosuj na najważniejszą funkcję:",
+    proFeat1: "Nieograniczona liczba pól i pełny import XML",
+    proFeat2: "Złożone łańcuchy (Ciasto, Chipsy, Płatki, Mleczarnia)",
+    proFeat3: "Kalkulator pasz TMR i szklarni",
+    proFeat4: "Wieloletni płodozmian i eksport Excel/PDF",
+    proVotePrompt: "Która funkcja jest dla Ciebie najważniejsza?",
+    proEmailPlaceholder: "Opcjonalny e-mail / Discord",
+    btnUnlockPro: "Głosuj i odblokuj podgląd PRO",
+    proUnlockedMsg: "Dziękujemy za głos! Podgląd PRO został odblokowany.",
+    proLimitAlert: "Darmowa Beta obsługuje maks. 3 pola ręcznie. Kliknij ⭐ Lista PRO!",
+    monthsUnit: "mies.",
+    hoursUnit: "godz.",
+    fitIdeal: "IDEALNY",
+    fitTight: "NA STYK",
+    fitWeak: "ZA SŁABY",
+    profSemi: "Ciągnik siodłowy (zalecane 440+ KM)",
+    profHeavy: "Ciężki ciągnik + obciążnik przedni",
+    profAgile: "Zwrotny ciągnik do TUZ 3-punktowego",
+    profBalanced: "Uniwersalny ciągnik",
+    rotGood: "+10% dobry płodozmian",
+    rotMono: "-15% monokultura",
+    rotNeutral: "0% neutralny",
+    xmlLoadedMsg: "Pomyślnie wczytano XML: "
   },
   fr: {
-    subtitle: "Profit de production, tracteurs et rotation sur un seul écran",
-    btnXmlLabel: "📂 Import XML",
-    secProdTitle: "1. Profit Production & Autonomie",
-    lblRecipe: "Produit / Ligne :",
-    lblTargetAmount: "Objectif (L / an) :",
-    lblYieldBonus: "Bonus rendement :",
-    lblSellPrice: "Prix (€/1000L) :",
-    lblStockLevel: "Stock actuel (L) :",
-    secTracTitle: "2. Compatibilité Tracteur & Outil",
-    lblTractorHp: "Puissance (CH) :",
-    lblTerrain: "Terrain :",
-    lblImplCat: "Catégorie :",
-    secFieldTitle: "3. Parcelles & Rotation des Cultures",
-    btnAddField: "+ Parcelle",
-    btnExportJson: "Sauver JSON",
-    thName: "Parcelle",
-    thHa: "Ha",
-    thPrev: "Précédent",
-    thCurr: "Prévu",
-    thSeason: "Semis / Récolte",
-    thBonus: "Effet",
-    kpiProfit1000: "Profit / 1000 L",
-    kpiMargin: "Marge",
-    kpiSupply: "Autonomie",
-    kpiLand: "Surface requise",
-    tipCompact: "Tracteur compact et maniable",
-    tipHeavy: "Tracteur lourd ou masse avant",
-    tipNormal: "Traction équilibrée",
-    tipTruck: "Camion tracteur routier",
-    ownedTag: "[POSSÉDÉ] "
+    xmlImport: "📂 Import XML",
+    proBtn: "⭐ Liste PRO",
+    proActiveBadge: "APERÇU PRO",
+    p1Title: "1. Profit & Stocks (ProfitHUD + SupplyInfo)",
+    lblRecipe: "Produit / Chaîne de production",
+    lblStock: "Stock actuel (L)",
+    lblYieldBonus: "Bonus de rendement (%)",
+    lblPriceOverride: "Prix de vente (€ / 1000L)",
+    statNetProfit: "Profit net / 1000L",
+    statMargin: "Marge bénéficiaire",
+    statSupplyDuration: "Autonomie du stock",
+    statReqHa: "Surface requise",
+    p2Title: "2. Compatibilité Tracteur (TractorMatchShop)",
+    lblTractorHp: "Puissance tracteur (CH)",
+    lblTerrain: "Relief du terrain",
+    terrFlat: "Terrain plat (1.0x)",
+    terrHilly: "Terrain vallonné (1.15x)",
+    terrSteep: "Pentes raides (1.28x)",
+    lblCustomTractor: "Tracteur possédé (XML)",
+    optManualHp: "-- Saisie manuelle CH --",
+    matchProfileNote: "Profil recommandé : ",
+    p3Title: "3. Champs, Rotation & Synchro XML",
+    lblFieldName: "Nom du champ",
+    lblFieldHa: "Surface (ha)",
+    lblPrevCrop: "Culture précédente",
+    lblCurrCrop: "Culture prévue",
+    btnAddField: "+ Champ",
+    btnExportJson: "💾 Sauver",
+    btnImportJson: "📥 Charger",
+    xmlHint: "Astuce : Importez modSettings/FS25_FarmPlanner_Export.xml (synchro complète en 1 clic) ou farmland / placeables / vehicles XML !",
+    proTitle: "⭐ FS25_FarmPlanner PRO — Liste d'attente",
+    proDesc: "Testez gratuitement les fonctions PRO pendant la Bêta ! Votez pour votre priorité :",
+    proFeat1: "Champs illimités et synchro XML complète",
+    proFeat2: "Chaînes complexes (Gâteau, Chips, Céréales, Laiterie)",
+    proFeat3: "Calculateur d'alimentation TMR et serres",
+    proFeat4: "Rotation pluriannuelle et export Excel/PDF",
+    proVotePrompt: "Quelle fonctionnalité attendez-vous le plus ?",
+    proEmailPlaceholder: "E-mail / Discord optionnel",
+    btnUnlockPro: "Voter et activer l'aperçu PRO",
+    proUnlockedMsg: "Merci pour votre vote ! L'aperçu PRO est activé.",
+    proLimitAlert: "La Bêta gratuite est limitée à 3 champs manuels. Cliquez sur ⭐ Liste PRO !",
+    monthsUnit: "mois",
+    hoursUnit: "h",
+    fitIdeal: "IDÉAL",
+    fitTight: "JUSTE",
+    fitWeak: "TROP FAIBLE",
+    profSemi: "Camion semi-remorque (440+ CH recommandés)",
+    profHeavy: "Tracteur lourd + masse avant",
+    profAgile: "Tracteur agile pour attelage 3 points",
+    profBalanced: "Tracteur polyvalent",
+    rotGood: "+10% bonne rotation",
+    rotMono: "-15% monoculture",
+    rotNeutral: "0% neutre",
+    xmlLoadedMsg: "XML chargé avec succès : "
   }
 };
 
-const CROPS = {
-  wheat: { name: "Búza / Wheat", yieldHa: 8900, rawPrice: 1050, sow: "Szept-Okt", harv: "Júl-Aug", grp: "cereal" },
-  barley: { name: "Árpa / Barley", yieldHa: 9600, rawPrice: 980, sow: "Szept-Okt", harv: "Jún-Júl", grp: "cereal" },
-  canola: { name: "Repce / Canola", yieldHa: 5800, rawPrice: 1850, sow: "Aug-Szept", harv: "Júl-Aug", grp: "oil" },
-  sunflower: { name: "Napraforgó / Sunflower", yieldHa: 5200, rawPrice: 1950, sow: "Máj-Jún", harv: "Okt-Nov", grp: "oil" },
-  corn: { name: "Kukorica / Corn", yieldHa: 9200, rawPrice: 1120, sow: "Ápr-Máj", harv: "Okt-Nov", grp: "row" },
-  soybean: { name: "Szója / Soybean", yieldHa: 4500, rawPrice: 2350, sow: "Ápr-Máj", harv: "Okt-Nov", grp: "legume" },
-  potato: { name: "Burgonya / Potato", yieldHa: 41300, rawPrice: 540, sow: "Már-Ápr", harv: "Aug-Szept", grp: "root" },
-  sugarbeet: { name: "Cukorrépa / Sugar Beet", yieldHa: 57800, rawPrice: 410, sow: "Már-Ápr", harv: "Okt-Nov", grp: "root" }
-};
-
-// ProductionProfit_HUD logika: input költség, óránkénti fenntartás és kimeneti érték
+// FS25 Recipes (Base + PRO chains)
 const RECIPES = [
-  {
-    id: "bread",
-    name: "Kenyér (Pékség ← Malom ← Búza)",
-    proOnly: false,
-    defaultPrice: 3400,
-    upkeepPerMonth: 600,
-    inputs: [{ name: "Búza (Liszt)", ratio: 2.5, crop: "wheat", rawCostPer1000: 1050 }]
-  },
-  {
-    id: "canola_oil",
-    name: "Repceolaj (Olajmalom)",
-    proOnly: false,
-    defaultPrice: 3150,
-    upkeepPerMonth: 480,
-    inputs: [{ name: "Repce", ratio: 2.0, crop: "canola", rawCostPer1000: 1850 }]
-  },
-  {
-    id: "sunflower_oil",
-    name: "Napraforgóolaj (Olajmalom)",
-    proOnly: false,
-    defaultPrice: 3350,
-    upkeepPerMonth: 480,
-    inputs: [{ name: "Napraforgó", ratio: 2.0, crop: "sunflower", rawCostPer1000: 1950 }]
-  },
-  {
-    id: "sugar",
-    name: "Cukor (Cukorgyár)",
-    proOnly: false,
-    defaultPrice: 1950,
-    upkeepPerMonth: 720,
-    inputs: [{ name: "Cukorrépa", ratio: 2.0, crop: "sugarbeet", rawCostPer1000: 410 }]
-  },
-  {
-    id: "cake",
-    name: "⭐ Torta (Pékség — PRO összetett lánc)",
-    proOnly: true,
-    defaultPrice: 7900,
-    upkeepPerMonth: 1200,
-    inputs: [
-      { name: "Búza (Liszt)", ratio: 0.5, crop: "wheat", rawCostPer1000: 1050 },
-      { name: "Cukorrépa (Cukor)", ratio: 0.8, crop: "sugarbeet", rawCostPer1000: 410 },
-      { name: "Tej + Tojás + Vaj + Eper", ratio: 1.6, crop: null, rawCostPer1000: 2100 }
-    ]
-  },
-  {
-    id: "chips",
-    name: "⭐ Burgonyachips (Chipsgyár — PRO)",
-    proOnly: true,
-    defaultPrice: 4650,
-    upkeepPerMonth: 850,
-    inputs: [
-      { name: "Burgonya", ratio: 1.6, crop: "potato", rawCostPer1000: 540 },
-      { name: "Napraforgó (Olaj)", ratio: 0.4, crop: "sunflower", rawCostPer1000: 1950 }
-    ]
-  },
-  {
-    id: "cereal",
-    name: "⭐ Gabonapehely (PRO)",
-    proOnly: true,
-    defaultPrice: 5300,
-    upkeepPerMonth: 900,
-    inputs: [
-      { name: "Kukorica", ratio: 0.5, crop: "corn", rawCostPer1000: 1120 },
-      { name: "Mazsola / Méz / Zab", ratio: 0.8, crop: null, rawCostPer1000: 1900 }
-    ]
-  }
+  { id: "flour_wheat", name: "Liszt (Búza) / Flour (Wheat)", crop: "WHEAT", ratio: 0.80, inputPerMonth: 15000, inputCostPer1k: 330, upkeepMonth: 120, defaultPrice: 920, baseYieldHa: 8900, pro: false },
+  { id: "bread", name: "Kenyér / Bread", crop: "WHEAT", ratio: 0.50, inputPerMonth: 9000, inputCostPer1k: 920, upkeepMonth: 180, defaultPrice: 2850, baseYieldHa: 7120, pro: false },
+  { id: "canola_oil", name: "Repceolaj / Canola Oil", crop: "CANOLA", ratio: 0.50, inputPerMonth: 12000, inputCostPer1k: 580, upkeepMonth: 150, defaultPrice: 1890, baseYieldHa: 5800, pro: false },
+  { id: "sunflower_oil", name: "Napraforgóolaj / Sunflower Oil", crop: "SUNFLOWER", ratio: 0.50, inputPerMonth: 12000, inputCostPer1k: 620, upkeepMonth: 150, defaultPrice: 1980, baseYieldHa: 5200, pro: false },
+  { id: "sugar_beet", name: "Cukor (Cukorrépa) / Sugar", crop: "SUGARBEET", ratio: 0.50, inputPerMonth: 18000, inputCostPer1k: 160, upkeepMonth: 160, defaultPrice: 1180, baseYieldHa: 57800, pro: false },
+  { id: "fabric_wool", name: "Szövet (Gyapjú) / Fabric", crop: "WOOL", ratio: 0.50, inputPerMonth: 6000, inputCostPer1k: 950, upkeepMonth: 140, defaultPrice: 3400, baseYieldHa: 4500, pro: false },
+  { id: "planks", name: "Deszka (Fa) / Planks", crop: "WOOD", ratio: 0.80, inputPerMonth: 14000, inputCostPer1k: 450, upkeepMonth: 160, defaultPrice: 1450, baseYieldHa: 18000, pro: false },
+  // PRO recipes
+  { id: "cake", name: "⭐ Torta / Cake (PRO)", crop: "WHEAT", ratio: 0.45, inputPerMonth: 6000, inputCostPer1k: 1650, upkeepMonth: 280, defaultPrice: 5400, baseYieldHa: 6500, pro: true },
+  { id: "potato_chips", name: "⭐ Burgonyachips / Potato Chips (PRO)", crop: "POTATO", ratio: 0.40, inputPerMonth: 10000, inputCostPer1k: 260, upkeepMonth: 240, defaultPrice: 2450, baseYieldHa: 41300, pro: true },
+  { id: "cereal", name: "⭐ Gabonapehely / Cereal (PRO)", crop: "OAT", ratio: 0.45, inputPerMonth: 7200, inputCostPer1k: 1100, upkeepMonth: 260, defaultPrice: 4300, baseYieldHa: 5700, pro: true },
+  { id: "cheese", name: "⭐ Sajt (Tejüzem) / Cheese (PRO)", crop: "MILK", ratio: 0.60, inputPerMonth: 10000, inputCostPer1k: 720, upkeepMonth: 220, defaultPrice: 2650, baseYieldHa: 12000, pro: true }
 ];
 
-// TractorMatchShop.lua pontos képleteire épülő munkagép adatbázis
+// Implements with TractorMatchShop characteristics
 const IMPLEMENTS = [
-  { name: "Kverneland Ecomat (3.0m Eke)", type: "3point", shopHp: 130, weightTons: 1.4, capLiters: 0 },
-  { name: "Lemken Titan 18 (4.9m Eke)", type: "trailed", shopHp: 240, weightTons: 4.6, capLiters: 0 },
-  { name: "Horsch Terrano 6 FX (6m Kultivátor)", type: "trailed", shopHp: 220, weightTons: 4.8, capLiters: 0 },
-  { name: "Väderstad Carrier XL 925 (9m Tárcsa)", type: "trailed", shopHp: 300, weightTons: 8.9, capLiters: 0 },
-  { name: "Väderstad Rapid A 600S (6m Vetőgép)", type: "trailed", shopHp: 180, weightTons: 5.5, capLiters: 3100 },
-  { name: "Horsch Pronto 9 DC (9m Vetőgép)", type: "trailed", shopHp: 270, weightTons: 8.4, capLiters: 5000 },
-  { name: "Amazone ZA-TS 3200 (Műtrágyaszóró)", type: "3point", shopHp: 115, weightTons: 0.9, capLiters: 3200 },
-  { name: "Krampe BigBody 750 (34 000 L Pótkocsi)", type: "trailed", shopHp: 210, weightTons: 7.4, capLiters: 34000 },
-  { name: "Krampe SKS 30/1050 (59 000 L Félpótkocsi)", type: "semi", shopHp: 0, weightTons: 8.8, capLiters: 59000 }
+  { name: "Eke 3.5m / Plow 3.5m (3-pt)", shopHp: 180, type: "3pt" },
+  { name: "Kultivátor 6m / Cultivator 6m", shopHp: 240, type: "heavy" },
+  { name: "Direktvető 6m / Direct Seeder 6m", shopHp: 220, type: "balanced" },
+  { name: "Direktvető 9m / Direct Seeder 9m", shopHp: 320, type: "heavy" },
+  { name: "Műtrágyaszóró / Spreader (3-pt)", shopHp: 110, type: "3pt" },
+  { name: "Fűkasza kombináció / Mower Combo", shopHp: 190, type: "3pt" },
+  { name: "Körbálázó / Round Baler", shopHp: 140, type: "balanced" },
+  { name: "Hígtrágya tartálykocsi 18m³", shopHp: 260, type: "heavy" },
+  { name: "Félpótkocsi 55,000L / Semi-Trailer", shopHp: 380, type: "semi" }
 ];
 
-const FREE_FIELD_LIMIT = 3;
+const CROPS = ["WHEAT", "BARLEY", "CANOLA", "SUNFLOWER", "SOYBEAN", "MAIZE", "POTATO", "SUGARBEET", "OAT", "GRASS"];
 
-let appState = {
-  lang: "hu",
-  isPro: false,
-  licenseKey: "",
-  ownedVehicles: [],
-  importedFactories: [],
+let state = {
+  lang: localStorage.getItem("fp_lang") || "hu",
+  proUnlocked: localStorage.getItem("fp_pro_preview") === "1",
+  selectedRecipe: "flour_wheat",
+  stockL: 30000,
+  yieldBonus: 70,
+  priceOverride: 920,
+  tractorHp: 240,
+  terrainMult: 1.0,
   fields: [
-    { id: 1, name: "Tábla #1", ha: 4.5, prev: "canola", curr: "wheat" },
-    { id: 2, name: "Tábla #2", ha: 3.2, prev: "wheat", curr: "soybean" },
-    { id: 3, name: "Tábla #3", ha: 6.0, prev: "corn", curr: "corn" }
-  ]
+    { name: "Tábla #1", ha: 4.5, prev: "CANOLA", curr: "WHEAT" },
+    { name: "Tábla #2", ha: 6.2, prev: "WHEAT", curr: "SOYBEAN" }
+  ],
+  xmlTractors: [],
+  xmlFactories: []
 };
 
-function t(k) {
-  return (I18N[appState.lang] && I18N[appState.lang][k]) || I18N.hu[k] || k;
+function t(key) {
+  return (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
 }
 
-// Licenckulcs ellenőrzés (pl. FS25-PRO-2026-FARM vagy bármilyen érvényes FS25-PRO-XXXX-XXXX minta)
-function validateLicenseKey(key) {
-  const clean = String(key || "").trim().toUpperCase();
-  if (clean === "DEMO" || clean === "FS25-PRO-DEMO") return true;
-  return /^FS25-PRO-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(clean);
+function applyTranslations() {
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const key = el.getAttribute("data-i18n");
+    if (key) el.textContent = t(key);
+  });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
+    const key = el.getAttribute("data-i18n-placeholder");
+    if (key) el.placeholder = t(key);
+  });
+
+  const badge = document.getElementById("modeBadge");
+  if (badge) {
+    badge.textContent = state.proUnlocked ? t("proActiveBadge") : "BETA";
+    badge.className = state.proUnlocked ? "badge badge-pro" : "badge";
+  }
 }
 
-function updateProUI() {
-  const badge = document.getElementById("planBadge");
-  if (appState.isPro) {
-    badge.textContent = "PRO";
-    badge.className = "plan-badge pro";
+function populateSelects() {
+  const recipeSel = document.getElementById("recipeSelect");
+  const prevVal = recipeSel.value || state.selectedRecipe;
+  recipeSel.innerHTML = "";
+  RECIPES.forEach(r => {
+    if (r.pro && !state.proUnlocked) return;
+    const opt = document.createElement("option");
+    opt.value = r.id;
+    opt.textContent = r.name;
+    recipeSel.appendChild(opt);
+  });
+  if ([...recipeSel.options].some(o => o.value === prevVal)) {
+    recipeSel.value = prevVal;
   } else {
-    badge.textContent = "FREE";
-    badge.className = "plan-badge free";
+    state.selectedRecipe = recipeSel.value;
   }
-  renderRecipeOptions();
-  renderFields();
+
+  const prevCropSel = document.getElementById("prevCrop");
+  const currCropSel = document.getElementById("currCrop");
+  prevCropSel.innerHTML = "";
+  currCropSel.innerHTML = "";
+  CROPS.forEach(c => {
+    const o1 = document.createElement("option");
+    o1.value = c;
+    o1.textContent = c;
+    prevCropSel.appendChild(o1);
+
+    const o2 = document.createElement("option");
+    o2.value = c;
+    o2.textContent = c;
+    currCropSel.appendChild(o2);
+  });
+  prevCropSel.value = "CANOLA";
+  currCropSel.value = "WHEAT";
 }
 
-function renderRecipeOptions() {
-  const sel = document.getElementById("recipeSelect");
-  const prevVal = sel.value;
-  sel.innerHTML = RECIPES.map((r) => {
-    const locked = r.proOnly && !appState.isPro;
-    return `<option value="${r.id}" ${locked ? "disabled" : ""}>${r.name}${locked ? " (PRO szükséges)" : ""}</option>`;
-  }).join("");
-  if (prevVal && !sel.querySelector(`option[value="${prevVal}"]`)?.disabled) {
-    sel.value = prevVal;
-  }
-}
+function calculateProduction() {
+  const recipe = RECIPES.find(r => r.id === state.selectedRecipe) || RECIPES[0];
+  const stockL = Math.max(0, parseFloat(document.getElementById("stockInput").value) || 0);
+  const yieldBonus = Math.max(0, parseFloat(document.getElementById("yieldBonus").value) || 0);
+  const sellPrice = Math.max(0, parseFloat(document.getElementById("priceOverride").value) || recipe.defaultPrice);
 
-// ProductionProfit_HUD + ProductionSupplyInfo képletek
-function updateProduction() {
-  const recId = document.getElementById("recipeSelect").value;
-  const recipe = RECIPES.find((r) => r.id === recId) || RECIPES[0];
-  const targetLiters = Math.max(100, Number(document.getElementById("targetAmount").value) || 1000);
-  const bonusPct = Number(document.getElementById("yieldBonus").value) || 0;
-  const sellPrice = Math.max(1, Number(document.getElementById("sellPrice").value) || recipe.defaultPrice);
-  const stockLevel = Math.max(0, Number(document.getElementById("stockLevel").value) || 0);
+  state.stockL = stockL;
+  state.yieldBonus = yieldBonus;
+  state.priceOverride = sellPrice;
 
-  let totalRawCostForTarget = 0;
-  let totalInputLitersForTarget = 0;
-  let totalHa = 0;
+  // ProductionProfit_HUD formula: net profit per 1000L output
+  const inputNeededFor1kOut = 1000 / recipe.ratio;
+  const rawCostFor1kOut = (inputNeededFor1kOut / 1000) * recipe.inputCostPer1k;
+  const monthlyOutK = (recipe.inputPerMonth * recipe.ratio) / 1000;
+  const upkeepPer1kOut = monthlyOutK > 0 ? recipe.upkeepMonth / monthlyOutK : 0;
+  const netProfit1k = sellPrice - rawCostFor1kOut - upkeepPer1kOut;
+  const marginPct = sellPrice > 0 ? (netProfit1k / sellPrice) * 100 : 0;
 
-  const breakdownHtml = recipe.inputs.map((inp) => {
-    const neededL = Math.round(targetLiters * inp.ratio);
-    totalInputLitersForTarget += neededL;
-    totalRawCostForTarget += (neededL / 1000) * inp.rawCostPer1000;
-
-    if (inp.crop && CROPS[inp.crop]) {
-      const c = CROPS[inp.crop];
-      const effYield = c.yieldHa * (1 + bonusPct / 100);
-      const ha = neededL / effYield;
-      totalHa += ha;
-      return `
-        <div class="stack-row">
-          <div>
-            <strong>${inp.name}</strong>
-            <div class="muted">${neededL.toLocaleString()} L / év (${c.sow} → ${c.harv})</div>
-          </div>
-          <span class="tag ok">${ha.toFixed(2)} ha</span>
-        </div>
-      `;
-    }
-    return `
-      <div class="stack-row">
-        <div>
-          <strong>${inp.name}</strong>
-          <div class="muted">${neededL.toLocaleString()} L / év</div>
-        </div>
-        <span class="tag warn">Állat / Üvegház</span>
-      </div>
-    `;
-  }).join("");
-
-  // ProductionProfit_HUD skálázott profit / 1000 L késztermékre
-  const yearlyUpkeep = recipe.upkeepPerMonth * 12;
-  const rawCostPer1000Out = (totalRawCostForTarget / targetLiters) * 1000;
-  const upkeepPer1000Out = (yearlyUpkeep / targetLiters) * 1000;
-  const profitPer1000Out = Math.round(sellPrice - rawCostPer1000Out - upkeepPer1000Out);
-  const marginPct = rawCostPer1000Out > 0 ? Math.round(((sellPrice - rawCostPer1000Out) / rawCostPer1000Out) * 100) : 100;
-
-  // ProductionSupplyInfo készlet hatótáv (hónap és óra, 1 nap/hó = 24 óra/hó alapértelmezéssel)
-  const monthlyInputNeed = totalInputLitersForTarget / 12;
-  const monthsLeft = monthlyInputNeed > 0 ? stockLevel / monthlyInputNeed : 0;
+  // ProductionSupplyInfo formula: supply duration (1 FS25 month = 24 in-game hours at 1-day/month)
+  const monthsLeft = recipe.inputPerMonth > 0 ? stockL / recipe.inputPerMonth : 0;
   const hoursLeft = monthsLeft * 24;
 
-  const profitCls = profitPer1000Out < 0 ? "bad" : marginPct < 15 ? "warn" : "";
-  const supplyCls = hoursLeft < 12 ? "bad" : monthsLeft < 1 ? "warn" : "";
+  // Required annual hectares for 12 months operation
+  const annualInputNeeded = recipe.inputPerMonth * 12;
+  const effectiveYieldPerHa = recipe.baseYieldHa * (1 + yieldBonus / 100);
+  const reqHa = effectiveYieldPerHa > 0 ? annualInputNeeded / effectiveYieldPerHa : 0;
 
-  document.getElementById("prodKpis").innerHTML = `
-    <div class="kpi-box">
-      <div class="kpi-lbl">${t("kpiProfit1000")}</div>
-      <div class="kpi-val ${profitCls}">${profitPer1000Out >= 0 ? "+" : ""}${profitPer1000Out.toLocaleString()} €</div>
-    </div>
-    <div class="kpi-box">
-      <div class="kpi-lbl">${t("kpiMargin")}</div>
-      <div class="kpi-val ${profitCls}">${marginPct >= 0 ? "+" : ""}${marginPct}%</div>
-    </div>
-    <div class="kpi-box">
-      <div class="kpi-lbl">${t("kpiSupply")}</div>
-      <div class="kpi-val ${supplyCls}">${monthsLeft.toFixed(1)} hó (${Math.round(hoursLeft)} ó)</div>
-    </div>
-    <div class="kpi-box">
-      <div class="kpi-lbl">${t("kpiLand")}</div>
-      <div class="kpi-val">${totalHa.toFixed(2)} ha</div>
-    </div>
-  `;
-  document.getElementById("prodDetails").innerHTML = breakdownHtml;
+  const profitEl = document.getElementById("netProfitVal");
+  profitEl.textContent = `${netProfit1k >= 0 ? "+" : ""}${Math.round(netProfit1k)} €`;
+  profitEl.style.color = netProfit1k >= 0 ? "var(--accent)" : "var(--danger)";
+
+  document.getElementById("marginVal").textContent = `${marginPct.toFixed(1)}%`;
+  document.getElementById("supplyDurationVal").textContent = `${monthsLeft.toFixed(1)} ${t("monthsUnit")} (${Math.round(hoursLeft)} ${t("hoursUnit")})`;
+  document.getElementById("reqHaVal").textContent = `${reqHa.toFixed(1)} ha`;
 }
 
-// TractorMatchShop.lua képleteinek pontos átültetése
-function updateTractorMatch() {
-  const tractorHp = Math.max(20, Number(document.getElementById("tractorHp").value) || 150);
-  const slopeMult = Number(document.getElementById("terrainSlope").value) || 1.0;
-  const catFilter = document.getElementById("implCategory").value;
-  const effectiveHp = tractorHp / slopeMult;
+function calculateTractorMatch() {
+  const hp = Math.max(20, parseFloat(document.getElementById("tractorHp").value) || 200);
+  const terrain = parseFloat(document.getElementById("terrainSelect").value) || 1.0;
+  state.tractorHp = hp;
+  state.terrainMult = terrain;
 
-  const list = IMPLEMENTS.filter((i) => catFilter === "all" || i.type === catFilter);
+  const list = document.getElementById("matchList");
+  list.innerHTML = "";
 
-  const rows = list.map((imp) => {
-    const isSemi = imp.type === "semi";
-    // TractorMatchShop képlet: realisticPower = isSemiTrailer ? 440 : floor(shopNeededPower * 1.25 + 0.5)
-    const realisticHp = isSemi ? 440 : Math.floor(imp.shopHp * 1.25 + 0.5);
-    // minAcceptablePower = isSemiTrailer ? 380 : (shopNeededPower * 1.12)
-    const minAcceptHp = isSemi ? 380 : Math.round(imp.shopHp * 1.12);
+  let recommendedProfile = t("profBalanced");
+  if (hp >= 440) recommendedProfile = t("profSemi");
+  else if (hp >= 260) recommendedProfile = t("profHeavy");
+  else if (hp <= 170) recommendedProfile = t("profAgile");
 
-    let tip = t("tipNormal");
-    if (isSemi) tip = t("tipTruck");
-    else if (imp.type === "3point" && imp.weightTons >= 2.2) tip = t("tipHeavy");
-    else if (imp.type === "3point") tip = t("tipCompact");
-    else if (imp.weightTons >= 8.0 || imp.capLiters >= 16000) tip = t("tipHeavy");
+  IMPLEMENTS.forEach(imp => {
+    // TractorMatchShop formula: realistic HP = shopHp * 1.25 * terrainMult, min threshold = shopHp * 1.12 * terrainMult
+    const idealHp = Math.round(imp.shopHp * 1.25 * terrain);
+    const minHp = Math.round(imp.shopHp * 1.12 * terrain);
 
-    let statusBadge = `<span class="tag ok">Ideális (~${realisticHp} LE)</span>`;
-    if (effectiveHp < minAcceptHp * 0.9) {
-      statusBadge = `<span class="tag bad">Gyenge (min. ${minAcceptHp} LE)</span>`;
-    } else if (effectiveHp < realisticHp) {
-      statusBadge = `<span class="tag warn">Határeset (~${realisticHp} LE)</span>`;
+    let statusClass = "ok";
+    let statusText = t("fitIdeal");
+    if (imp.type === "semi" && hp < 440) {
+      statusClass = hp >= minHp ? "warn" : "bad";
+      statusText = hp >= minHp ? `${t("fitTight")} (<440 LE)` : t("fitWeak");
+    } else if (hp < minHp) {
+      statusClass = "bad";
+      statusText = t("fitWeak");
+    } else if (hp < idealHp) {
+      statusClass = "warn";
+      statusText = t("fitTight");
     }
 
-    return `
-      <tr>
-        <td>
-          <strong>${imp.name}</strong>
-          <div class="muted">${tip}</div>
-        </td>
-        <td>~${realisticHp} LE</td>
-        <td>${statusBadge}</td>
-      </tr>
+    const row = document.createElement("div");
+    row.className = "match-item";
+    row.innerHTML = `
+      <div>
+        <strong>${imp.name}</strong>
+        <div class="muted" style="font-size:0.75rem;">Bolt: ${imp.shopHp} LE | Reális igény: ${idealHp} LE</div>
+      </div>
+      <span class="tag ${statusClass}">${statusText}</span>
     `;
-  }).join("");
+    list.appendChild(row);
+  });
 
-  document.getElementById("tractorMatchList").innerHTML = `
-    <table class="compact-table">
-      <thead>
-        <tr>
-          <th>Munkagép & Karakterisztika</th>
-          <th>Reális igény</th>
-          <th>Illeszkedés</th>
-        </tr>
-      </thead>
-      <tbody>${rows}</tbody>
-    </table>
-  `;
+  document.getElementById("matchProfileNote").textContent = `${t("matchProfileNote")}${recommendedProfile}`;
 }
 
-function getRotationEffect(prev, curr) {
-  if (prev === curr) return { mult: 0.85, text: "-15% Mono", cls: "bad" };
-  if (CROPS[prev]?.grp !== CROPS[curr]?.grp) return { mult: 1.1, text: "+10% Jó", cls: "ok" };
-  return { mult: 1.0, text: "0% Semleges", cls: "warn" };
+function getRotationEval(prev, curr) {
+  if (!prev || !curr || prev === "NONE" || curr === "NONE") {
+    return { cls: "warn", label: t("rotNeutral") };
+  }
+  if (prev === curr) {
+    return { cls: "bad", label: t("rotMono") };
+  }
+  return { cls: "ok", label: t("rotGood") };
 }
 
 function renderFields() {
-  const tbody = document.getElementById("fieldsTbody");
-  const cropOpts = (sel) =>
-    Object.entries(CROPS)
-      .map(([k, v]) => `<option value="${k}" ${k === sel ? "selected" : ""}>${v.name}</option>`)
-      .join("");
-
+  const list = document.getElementById("fieldsList");
+  list.innerHTML = "";
   let totalHa = 0;
-  let totalEstYield = 0;
 
-  tbody.innerHTML = appState.fields.map((f, idx) => {
-    const rot = getRotationEffect(f.prev, f.curr);
-    const crop = CROPS[f.curr] || CROPS.wheat;
-    const estYield = Math.round(f.ha * crop.yieldHa * 1.5 * rot.mult);
-    totalHa += Number(f.ha) || 0;
-    totalEstYield += estYield;
-
-    return `
-      <tr>
-        <td><input type="text" value="${f.name}" data-i="${idx}" data-k="name" /></td>
-        <td><input type="number" step="0.1" min="0.1" value="${f.ha}" data-i="${idx}" data-k="ha" style="width:65px" /></td>
-        <td><select data-i="${idx}" data-k="prev">${cropOpts(f.prev)}</select></td>
-        <td><select data-i="${idx}" data-k="curr">${cropOpts(f.curr)}</select></td>
-        <td class="muted">${crop.sow} / ${crop.harv}</td>
-        <td><span class="tag ${rot.cls}">${rot.text}</span></td>
-        <td><button class="icon-del" data-del="${idx}">✕</button></td>
-      </tr>
+  state.fields.forEach((f, idx) => {
+    totalHa += f.ha;
+    const rot = getRotationEval(f.prev, f.curr);
+    const row = document.createElement("div");
+    row.className = "field-item";
+    row.innerHTML = `
+      <div>
+        <strong>${f.name}</strong> (${f.ha.toFixed(2)} ha)
+        <div class="muted" style="font-size:0.75rem;">${f.prev} → ${f.curr}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:0.4rem;">
+        <span class="tag ${rot.cls}">${rot.label}</span>
+        <button class="btn-del" data-idx="${idx}" title="Törlés">✕</button>
+      </div>
     `;
-  }).join("");
-
-  document.getElementById("fieldTotals").innerHTML = `
-    <div><strong>Összes föld:</strong> ${totalHa.toFixed(2)} ha (${appState.fields.length}${appState.isPro ? "" : "/" + FREE_FIELD_LIMIT} tábla)</div>
-    <div><strong>Becsült összhozam:</strong> ${totalEstYield.toLocaleString()} L</div>
-    ${appState.ownedVehicles.length ? `<div><span class="tag owned">${t("ownedTag")}${appState.ownedVehicles.length} jármű betöltve</span></div>` : ""}
-  `;
-
-  if (appState.importedFactories.length > 0) {
-    document.getElementById("importedFactoriesBox").innerHTML =
-      `<div class="muted"><strong>Savegame XML-ből betöltött üzemek:</strong></div>` +
-      appState.importedFactories.map((fac) => `<div class="stack-row"><span>${fac.name}</span><span class="tag ok">${fac.info}</span></div>`).join("");
-  }
-
-  tbody.querySelectorAll("input, select").forEach((el) => {
-    el.addEventListener("change", (e) => {
-      const i = Number(e.target.dataset.i);
-      const k = e.target.dataset.k;
-      appState.fields[i][k] = k === "ha" ? Number(e.target.value) : e.target.value;
-      renderFields();
-    });
+    list.appendChild(row);
   });
 
-  tbody.querySelectorAll("[data-del]").forEach((btn) => {
-    btn.addEventListener("click", (e) => {
-      appState.fields.splice(Number(e.target.dataset.del), 1);
+  document.getElementById("totalHaBadge").textContent = `${totalHa.toFixed(1)} ha`;
+
+  list.querySelectorAll(".btn-del").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const i = parseInt(btn.getAttribute("data-idx"), 10);
+      state.fields.splice(i, 1);
       renderFields();
     });
   });
 }
 
-// FS25 Savegame XML beolvasó (farmland.xml, placeables.xml, vehicles.xml)
-function parseFs25XmlFiles(fileList) {
-  const files = Array.from(fileList || []);
-  if (!files.length) return;
+function renderXmlBadges() {
+  const box = document.getElementById("xmlSummaryBadges");
+  box.innerHTML = "";
+  if (state.xmlFactories.length > 0) {
+    state.xmlFactories.forEach(fac => {
+      const b = document.createElement("span");
+      b.className = "tag ok";
+      b.textContent = `🏭 ${fac}`;
+      box.appendChild(b);
+    });
+  }
+}
 
-  if (!appState.isPro && files.length > 1) {
-    alert("Több XML fájl egyidejű beolvasásához PRO verzió szükséges! A Free verzió egyesével olvas be.");
-    files.splice(1);
+function updateCustomTractorSelect() {
+  const wrap = document.getElementById("customTractorWrap");
+  const sel = document.getElementById("customTractorSelect");
+  if (state.xmlTractors.length === 0) {
+    wrap.style.display = "none";
+    return;
+  }
+  wrap.style.display = "block";
+  sel.innerHTML = `<option value="">${t("optManualHp")}</option>`;
+  state.xmlTractors.forEach((tr, idx) => {
+    const opt = document.createElement("option");
+    opt.value = String(idx);
+    opt.textContent = `[SAJÁT] ${tr.name} (${tr.hp} LE)`;
+    sel.appendChild(opt);
+  });
+}
+
+function matchBestRecipeForFillType(fillType) {
+  const ft = (fillType || "").toUpperCase();
+  if (ft.includes("WHEAT") || ft.includes("BARLEY") || ft.includes("OAT") || ft.includes("SORGHUM")) return "flour_wheat";
+  if (ft.includes("FLOUR")) return "bread";
+  if (ft.includes("CANOLA")) return "canola_oil";
+  if (ft.includes("SUNFLOWER")) return "sunflower_oil";
+  if (ft.includes("SUGARBEET")) return "sugar_beet";
+  if (ft.includes("WOOL") || ft.includes("COTTON")) return "fabric_wool";
+  if (ft.includes("WOOD")) return "planks";
+  if (ft.includes("POTATO") && state.proUnlocked) return "potato_chips";
+  if (ft.includes("MILK") && state.proUnlocked) return "cheese";
+  return null;
+}
+
+function handleXmlContent(xmlText, fileName) {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(xmlText, "application/xml");
+  if (doc.querySelector("parsererror")) {
+    alert("Érvénytelen XML fájl / Invalid XML file.");
+    return;
   }
 
-  files.forEach((file) => {
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      try {
-        const parser = new DOMParser();
-        const xmlDoc = parser.parseFromString(ev.target.result, "text/xml");
+  let summaryParts = [];
 
-        // 1. farmland.xml -> játékos tulajdonában lévő földek (farmId="1")
-        const farmlands = xmlDoc.querySelectorAll("farmland");
-        if (farmlands.length > 0) {
-          const ownedFields = [];
-          farmlands.forEach((fl) => {
-            if (fl.getAttribute("farmId") === "1") {
-              const id = fl.getAttribute("id") || "?";
-              const areaHa = Number(fl.getAttribute("area") || 2.5);
-              ownedFields.push({
-                id: Date.now() + Math.random(),
-                name: `FS25 Tábla #${id}`,
-                ha: Number(areaHa.toFixed(2)),
-                prev: "wheat",
-                curr: "canola"
-              });
-            }
-          });
-          if (ownedFields.length > 0) {
-            appState.fields = appState.isPro ? ownedFields : ownedFields.slice(0, FREE_FIELD_LIMIT);
-          }
-        }
-
-        // 2. placeables.xml -> gyártóüzemek (productionPoint)
-        const placeables = xmlDoc.querySelectorAll("placeable");
-        if (placeables.length > 0) {
-          const foundFactories = [];
-          placeables.forEach((pl) => {
-            if (pl.getAttribute("farmId") === "1" && pl.querySelector("productionPoint")) {
-              const fn = pl.getAttribute("filename") || "Gyártóüzem";
-              const shortName = fn.split("/").pop().replace(".xml", "");
-              foundFactories.push({ name: shortName, info: "Aktív üzem (Farm #1)" });
-            }
-          });
-          if (foundFactories.length > 0) {
-            appState.importedFactories = foundFactories;
-          }
-        }
-
-        // 3. vehicles.xml -> saját járművek (TractorMatchShop [SAJÁT] jelöléshez)
-        const vehicles = xmlDoc.querySelectorAll("vehicle");
-        if (vehicles.length > 0) {
-          const ownedVeh = [];
-          vehicles.forEach((v) => {
-            if (v.getAttribute("farmId") === "1") {
-              const fn = v.getAttribute("filename") || "";
-              const shortName = fn.split("/").pop().replace(".xml", "");
-              if (shortName) ownedVeh.push(shortName);
-            }
-          });
-          if (ownedVeh.length > 0) {
-            appState.ownedVehicles = ownedVeh;
-          }
-        }
-
-        document.getElementById("savegameBanner").innerHTML =
-          `✅ <strong>${file.name}</strong> sikeresen feldolgozva! (${appState.fields.length} tábla, ${appState.importedFactories.length} üzem, ${appState.ownedVehicles.length} saját jármű)`;
-        renderFields();
-      } catch (err) {
-        alert("Nem sikerült beolvasni az XML fájlt: " + file.name);
+  // 1. Check if this is FS25_FarmPlanner_Export.xml from our companion mod
+  const exportRoot = doc.querySelector("farmPlannerExport");
+  if (exportRoot) {
+    const newFields = [];
+    doc.querySelectorAll("farmPlannerExport > fields > field").forEach(fNode => {
+      const id = fNode.getAttribute("id") || "?";
+      const ha = parseFloat(fNode.getAttribute("areaHa")) || 0;
+      const crop = (fNode.getAttribute("crop") || "NONE").toUpperCase();
+      if (ha > 0) {
+        newFields.push({
+          name: `Tábla #${id}`,
+          ha: ha,
+          prev: "NONE",
+          curr: crop
+        });
       }
-    };
-    reader.readAsText(file);
-  });
-}
+    });
+    if (newFields.length > 0) {
+      state.fields = state.proUnlocked ? newFields : newFields.slice(0, 6);
+      renderFields();
+      summaryParts.push(`${newFields.length} tábla`);
+    }
 
-function applyLang() {
-  Object.keys(I18N.hu).forEach((k) => {
-    const el = document.getElementById(k);
-    if (el) el.textContent = t(k);
-  });
-  updateProduction();
-  updateTractorMatch();
-  renderFields();
+    const factories = [];
+    let bestStock = null;
+    let bestRecipeId = null;
+
+    doc.querySelectorAll("farmPlannerExport > productions > production").forEach(pNode => {
+      const pName = pNode.getAttribute("name") || "Gyár";
+      let storageDetails = [];
+      pNode.querySelectorAll("storage").forEach(sNode => {
+        const ft = sNode.getAttribute("fillType") || "";
+        const amt = Math.round(parseFloat(sNode.getAttribute("amount")) || 0);
+        if (amt > 0) {
+          storageDetails.push(`${ft}: ${amt}L`);
+          const matchedRecipe = matchBestRecipeForFillType(ft);
+          if (matchedRecipe && (bestStock === null || amt > bestStock)) {
+            bestStock = amt;
+            bestRecipeId = matchedRecipe;
+          }
+        }
+      });
+      factories.push(storageDetails.length > 0 ? `${pName} (${storageDetails.slice(0, 2).join(", ")})` : pName);
+    });
+
+    if (factories.length > 0) {
+      state.xmlFactories = factories;
+      renderXmlBadges();
+      summaryParts.push(`${factories.length} üzem`);
+    }
+
+    if (bestRecipeId && bestStock !== null) {
+      state.selectedRecipe = bestRecipeId;
+      const recipeObj = RECIPES.find(r => r.id === bestRecipeId);
+      document.getElementById("recipeSelect").value = bestRecipeId;
+      document.getElementById("stockInput").value = bestStock;
+      if (recipeObj) {
+        document.getElementById("priceOverride").value = recipeObj.defaultPrice;
+      }
+      calculateProduction();
+    }
+
+    const tractors = [];
+    doc.querySelectorAll("farmPlannerExport > vehicles > vehicle").forEach(vNode => {
+      const vName = vNode.getAttribute("name") || "Jármű";
+      const hp = parseInt(vNode.getAttribute("hp"), 10) || 0;
+      if (hp > 0) {
+        tractors.push({ name: vName, hp: hp });
+      }
+    });
+
+    if (tractors.length > 0) {
+      state.xmlTractors = tractors;
+      updateCustomTractorSelect();
+      const strongest = tractors.reduce((a, b) => (b.hp > a.hp ? b : a), tractors[0]);
+      document.getElementById("tractorHp").value = strongest.hp;
+      calculateTractorMatch();
+      summaryParts.push(`${tractors.length} jármű`);
+    }
+
+    alert(`${t("xmlLoadedMsg")}${fileName} (${summaryParts.join(", ")})`);
+    return;
+  }
+
+  // 2. Fallback: standard FS25 savegame farmland.xml / placeables.xml / vehicles.xml
+  const farmlands = doc.querySelectorAll("farmlands > farmland");
+  if (farmlands.length > 0) {
+    const owned = [];
+    farmlands.forEach(fl => {
+      const farmId = fl.getAttribute("farmId");
+      const id = fl.getAttribute("id");
+      const area = parseFloat(fl.getAttribute("areaInHa") || fl.getAttribute("area") || "0");
+      if (farmId && farmId !== "0" && area > 0) {
+        owned.push({ name: `Farmland #${id}`, ha: area, prev: "NONE", curr: "WHEAT" });
+      }
+    });
+    if (owned.length > 0) {
+      state.fields = state.proUnlocked ? owned : owned.slice(0, 6);
+      renderFields();
+      summaryParts.push(`${owned.length} földterület`);
+    }
+  }
+
+  const placeables = doc.querySelectorAll("placeables > placeable");
+  if (placeables.length > 0) {
+    const facs = [];
+    placeables.forEach(pl => {
+      const farmId = pl.getAttribute("farmId");
+      const prodNode = pl.querySelector("productionPoint");
+      if (farmId && farmId !== "0" && prodNode) {
+        const fn = (pl.getAttribute("filename") || "").split("/").pop().replace(".xml", "");
+        facs.push(fn || "Production");
+      }
+    });
+    if (facs.length > 0) {
+      state.xmlFactories = facs;
+      renderXmlBadges();
+      summaryParts.push(`${facs.length} gyár`);
+    }
+  }
+
+  const vehicles = doc.querySelectorAll("vehicles > vehicle");
+  if (vehicles.length > 0) {
+    const vList = [];
+    vehicles.forEach(vh => {
+      const farmId = vh.getAttribute("farmId");
+      const fn = (vh.getAttribute("filename") || "").split("/").pop().replace(".xml", "");
+      if (farmId && farmId !== "0" && fn) {
+        vList.push({ name: fn, hp: 220 });
+      }
+    });
+    if (vList.length > 0) {
+      state.xmlTractors = vList;
+      updateCustomTractorSelect();
+      summaryParts.push(`${vList.length} jármű`);
+    }
+  }
+
+  alert(`${t("xmlLoadedMsg")}${fileName}${summaryParts.length ? " (" + summaryParts.join(", ") + ")" : ""}`);
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  const savedPro = localStorage.getItem("fs25_fp_pro");
-  if (savedPro === "true") appState.isPro = true;
-
-  updateProUI();
-
-  document.getElementById("recipeSelect").addEventListener("change", (e) => {
-    const rec = RECIPES.find((r) => r.id === e.target.value);
-    if (rec) document.getElementById("sellPrice").value = rec.defaultPrice;
-    updateProduction();
+  const langSelect = document.getElementById("langSelect");
+  langSelect.value = state.lang;
+  langSelect.addEventListener("change", () => {
+    state.lang = langSelect.value;
+    localStorage.setItem("fp_lang", state.lang);
+    applyTranslations();
+    populateSelects();
+    calculateProduction();
+    calculateTractorMatch();
+    renderFields();
+    updateCustomTractorSelect();
   });
 
-  ["targetAmount", "yieldBonus", "sellPrice", "stockLevel"].forEach((id) => {
-    document.getElementById(id).addEventListener("input", updateProduction);
+  applyTranslations();
+  populateSelects();
+
+  const recipeSelect = document.getElementById("recipeSelect");
+  recipeSelect.addEventListener("change", () => {
+    state.selectedRecipe = recipeSelect.value;
+    const rec = RECIPES.find(r => r.id === state.selectedRecipe);
+    if (rec) {
+      document.getElementById("priceOverride").value = rec.defaultPrice;
+    }
+    calculateProduction();
   });
 
-  ["tractorHp", "terrainSlope", "implCategory"].forEach((id) => {
-    document.getElementById(id).addEventListener("input", updateTractorMatch);
+  ["stockInput", "yieldBonus", "priceOverride"].forEach(id => {
+    document.getElementById(id).addEventListener("input", calculateProduction);
   });
 
-  document.getElementById("btnAddField").addEventListener("click", () => {
-    if (!appState.isPro && appState.fields.length >= FREE_FIELD_LIMIT) {
-      document.getElementById("proModal").classList.remove("hidden");
+  ["tractorHp", "terrainSelect"].forEach(id => {
+    document.getElementById(id).addEventListener("input", calculateTractorMatch);
+    document.getElementById(id).addEventListener("change", calculateTractorMatch);
+  });
+
+  document.getElementById("customTractorSelect").addEventListener("change", e => {
+    const idx = e.target.value;
+    if (idx !== "" && state.xmlTractors[idx]) {
+      document.getElementById("tractorHp").value = state.xmlTractors[idx].hp;
+      calculateTractorMatch();
+    }
+  });
+
+  document.getElementById("addFieldBtn").addEventListener("click", () => {
+    if (!state.proUnlocked && state.fields.length >= 3) {
+      alert(t("proLimitAlert"));
       return;
     }
-    appState.fields.push({
-      id: Date.now(),
-      name: `Tábla #${appState.fields.length + 1}`,
-      ha: 3.0,
-      prev: "wheat",
-      curr: "canola"
-    });
+    const name = document.getElementById("fieldName").value.trim() || `Tábla #${state.fields.length + 1}`;
+    const ha = Math.max(0.1, parseFloat(document.getElementById("fieldHa").value) || 1.0);
+    const prev = document.getElementById("prevCrop").value;
+    const curr = document.getElementById("currCrop").value;
+    state.fields.push({ name, ha, prev, curr });
+    document.getElementById("fieldName").value = "";
     renderFields();
   });
 
-  document.getElementById("xmlImportInput").addEventListener("change", (e) => {
-    parseFs25XmlFiles(e.target.files);
+  // XML Import button
+  const xmlBtn = document.getElementById("xmlImportBtn");
+  const xmlInput = document.getElementById("xmlFileInput");
+  xmlBtn.addEventListener("click", () => xmlInput.click());
+  xmlInput.addEventListener("change", e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => handleXmlContent(ev.target.result, file.name);
+    reader.readAsText(file);
+    xmlInput.value = "";
   });
 
-  document.getElementById("btnExportJson").addEventListener("click", () => {
-    const blob = new Blob([JSON.stringify(appState, null, 2)], { type: "application/json" });
+  // JSON Export / Import
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "fs25_farmplanner_backup.json";
+    a.download = "FS25_FarmPlanner_Backup.json";
     a.click();
   });
 
-  document.getElementById("langSelect").addEventListener("change", (e) => {
-    appState.lang = e.target.value;
-    applyLang();
+  const importInput = document.getElementById("importFileInput");
+  document.getElementById("importBtn").addEventListener("click", () => importInput.click());
+  importInput.addEventListener("change", e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const loaded = JSON.parse(ev.target.result);
+        if (loaded && Array.isArray(loaded.fields)) {
+          state = { ...state, ...loaded };
+          populateSelects();
+          document.getElementById("stockInput").value = state.stockL;
+          document.getElementById("yieldBonus").value = state.yieldBonus;
+          document.getElementById("priceOverride").value = state.priceOverride;
+          document.getElementById("tractorHp").value = state.tractorHp;
+          calculateProduction();
+          calculateTractorMatch();
+          renderFields();
+          renderXmlBadges();
+          updateCustomTractorSelect();
+        }
+      } catch (err) {
+        alert("Hibás JSON fájl.");
+      }
+    };
+    reader.readAsText(file);
+    importInput.value = "";
   });
 
-  // PRO Modal vezérlés
-  const modal = document.getElementById("proModal");
-  document.getElementById("btnOpenProModal").addEventListener("click", () => modal.classList.remove("hidden"));
-  document.getElementById("btnCloseModal").addEventListener("click", () => modal.classList.add("hidden"));
-
-  document.getElementById("btnActivatePro").addEventListener("click", () => {
-    const keyVal = document.getElementById("licenseInput").value;
-    const msg = document.getElementById("licenseMsg");
-    if (validateLicenseKey(keyVal)) {
-      appState.isPro = true;
-      appState.licenseKey = keyVal.trim().toUpperCase();
-      localStorage.setItem("fs25_fp_pro", "true");
-      msg.style.color = "#6bbf47";
-      msg.textContent = "Sikeres PRO aktiválás!";
-      updateProUI();
-      setTimeout(() => modal.classList.add("hidden"), 700);
-    } else {
-      msg.style.color = "#e05252";
-      msg.textContent = "Érvénytelen kulcs formátum! (Pl. FS25-PRO-XXXX-XXXX)";
-    }
+  // PRO Waitlist Modal
+  const proModal = document.getElementById("proModal");
+  document.getElementById("proBtn").addEventListener("click", () => {
+    proModal.classList.remove("hidden");
+  });
+  document.getElementById("closeProModal").addEventListener("click", () => {
+    proModal.classList.add("hidden");
+  });
+  document.getElementById("unlockProBtn").addEventListener("click", () => {
+    state.proUnlocked = true;
+    localStorage.setItem("fp_pro_preview", "1");
+    applyTranslations();
+    populateSelects();
+    calculateProduction();
+    const msg = document.getElementById("proStatusMsg");
+    msg.textContent = t("proUnlockedMsg");
+    msg.style.color = "var(--accent)";
   });
 
-  document.getElementById("btnDemoPro").addEventListener("click", () => {
-    appState.isPro = true;
-    localStorage.setItem("fs25_fp_pro", "true");
-    updateProUI();
-    modal.classList.add("hidden");
-  });
-
-  applyLang();
+  calculateProduction();
+  calculateTractorMatch();
+  renderFields();
 });
