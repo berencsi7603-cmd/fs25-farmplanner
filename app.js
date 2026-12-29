@@ -1,5 +1,5 @@
 // FS25_FarmPlanner - Single-Window Mobile-First WebApp
-// Integrates ProductionProfit_HUD, ProductionSupplyInfo, TractorMatchShop, Savegame XML & FarmPlannerExporter XML sync
+// Integrates ProductionProfit_HUD, ProductionSupplyInfo, TractorMatchShop, Savegame XML & FarmPlannerExporter XML sync + Drag & Drop
 
 const I18N = {
   hu: {
@@ -32,7 +32,8 @@ const I18N = {
     btnAddField: "+ Tábla",
     btnExportJson: "💾 Mentés (JSON)",
     btnImportJson: "📥 Betöltés",
-    xmlHint: "Tipp: A 📂 XML Import gombbal töltsd be a modSettings/FS25_FarmPlanner_Export.xml fájlt (egykattintásos teljes szinkron), vagy a savegame farmland / placeables / vehicles XML-t!",
+    xmlHint: "Tipp: Kattints a 📂 XML Import gombra, vagy húzd be bárhová az ablakba az FS25_FarmPlanner_Export.xml fájlt!",
+    dropBanner: "📂 Engedd el az XML vagy JSON fájlt a betöltéshez!",
     proTitle: "⭐ FS25_FarmPlanner PRO — Várólista & Szavazás",
     proDesc: "A nyilvános béta alatt ingyen kipróbálhatod a PRO funkciókat! Szavazz, melyik funkciót várod a legjobban:",
     proFeat1: "Korlátlan táblaszám és teljes modSettings / savegame XML szinkron",
@@ -88,7 +89,8 @@ const I18N = {
     btnAddField: "+ Field",
     btnExportJson: "💾 Save (JSON)",
     btnImportJson: "📥 Load",
-    xmlHint: "Tip: Use 📂 XML Import to load modSettings/FS25_FarmPlanner_Export.xml (one-click full sync) or savegame farmland / placeables / vehicles XML!",
+    xmlHint: "Tip: Click 📂 XML Import or drag & drop your FS25_FarmPlanner_Export.xml file anywhere onto this window!",
+    dropBanner: "📂 Drop your XML or JSON file here to load!",
     proTitle: "⭐ FS25_FarmPlanner PRO — Waitlist & Feature Vote",
     proDesc: "Try all PRO features for free during the Public Beta! Vote for the feature you want most:",
     proFeat1: "Unlimited fields & full modSettings / savegame XML sync",
@@ -144,7 +146,8 @@ const I18N = {
     btnAddField: "+ Feld",
     btnExportJson: "💾 Speichern",
     btnImportJson: "📥 Laden",
-    xmlHint: "Tipp: Lade über 📂 XML Import die Datei modSettings/FS25_FarmPlanner_Export.xml (1-Klick-Sync) oder farmland / placeables / vehicles XML!",
+    xmlHint: "Tipp: Klicke auf 📂 XML Import oder ziehe die Datei FS25_FarmPlanner_Export.xml direkt in dieses Fenster!",
+    dropBanner: "📂 XML- oder JSON-Datei hier ablegen!",
     proTitle: "⭐ FS25_FarmPlanner PRO — Warteliste & Abstimmung",
     proDesc: "Teste alle PRO-Funktionen während der Public Beta kostenlos! Stimme ab:",
     proFeat1: "Unbegrenzte Felder & kompletter XML-Sync",
@@ -200,7 +203,8 @@ const I18N = {
     btnAddField: "+ Pole",
     btnExportJson: "💾 Zapisz",
     btnImportJson: "📥 Wczytaj",
-    xmlHint: "Wskazówka: Wczytaj plik modSettings/FS25_FarmPlanner_Export.xml (pełna synchronizacja) lub farmland / placeables / vehicles XML!",
+    xmlHint: "Wskazówka: Kliknij 📂 Import XML lub przeciągnij plik FS25_FarmPlanner_Export.xml w dowolne miejsce okna!",
+    dropBanner: "📂 Upuść plik XML lub JSON tutaj!",
     proTitle: "⭐ FS25_FarmPlanner PRO — Lista oczekujących",
     proDesc: "Wypróbuj funkcje PRO za darmo w wersji Beta! Zagłosuj na najważniejszą funkcję:",
     proFeat1: "Nieograniczona liczba pól i pełny import XML",
@@ -256,7 +260,8 @@ const I18N = {
     btnAddField: "+ Champ",
     btnExportJson: "💾 Sauver",
     btnImportJson: "📥 Charger",
-    xmlHint: "Astuce : Importez modSettings/FS25_FarmPlanner_Export.xml (synchro complète en 1 clic) ou farmland / placeables / vehicles XML !",
+    xmlHint: "Astuce : Cliquez sur 📂 Import XML ou glissez-déposez FS25_FarmPlanner_Export.xml n'importe où sur cette fenêtre !",
+    dropBanner: "📂 Déposez votre fichier XML ou JSON ici !",
     proTitle: "⭐ FS25_FarmPlanner PRO — Liste d'attente",
     proDesc: "Testez gratuitement les fonctions PRO pendant la Bêta ! Votez pour votre priorité :",
     proFeat1: "Champs illimités et synchro XML complète",
@@ -284,7 +289,6 @@ const I18N = {
   }
 };
 
-// FS25 Recipes (Base + PRO chains)
 const RECIPES = [
   { id: "flour_wheat", name: "Liszt (Búza) / Flour (Wheat)", crop: "WHEAT", ratio: 0.80, inputPerMonth: 15000, inputCostPer1k: 330, upkeepMonth: 120, defaultPrice: 920, baseYieldHa: 8900, pro: false },
   { id: "bread", name: "Kenyér / Bread", crop: "WHEAT", ratio: 0.50, inputPerMonth: 9000, inputCostPer1k: 920, upkeepMonth: 180, defaultPrice: 2850, baseYieldHa: 7120, pro: false },
@@ -293,14 +297,12 @@ const RECIPES = [
   { id: "sugar_beet", name: "Cukor (Cukorrépa) / Sugar", crop: "SUGARBEET", ratio: 0.50, inputPerMonth: 18000, inputCostPer1k: 160, upkeepMonth: 160, defaultPrice: 1180, baseYieldHa: 57800, pro: false },
   { id: "fabric_wool", name: "Szövet (Gyapjú) / Fabric", crop: "WOOL", ratio: 0.50, inputPerMonth: 6000, inputCostPer1k: 950, upkeepMonth: 140, defaultPrice: 3400, baseYieldHa: 4500, pro: false },
   { id: "planks", name: "Deszka (Fa) / Planks", crop: "WOOD", ratio: 0.80, inputPerMonth: 14000, inputCostPer1k: 450, upkeepMonth: 160, defaultPrice: 1450, baseYieldHa: 18000, pro: false },
-  // PRO recipes
   { id: "cake", name: "⭐ Torta / Cake (PRO)", crop: "WHEAT", ratio: 0.45, inputPerMonth: 6000, inputCostPer1k: 1650, upkeepMonth: 280, defaultPrice: 5400, baseYieldHa: 6500, pro: true },
   { id: "potato_chips", name: "⭐ Burgonyachips / Potato Chips (PRO)", crop: "POTATO", ratio: 0.40, inputPerMonth: 10000, inputCostPer1k: 260, upkeepMonth: 240, defaultPrice: 2450, baseYieldHa: 41300, pro: true },
   { id: "cereal", name: "⭐ Gabonapehely / Cereal (PRO)", crop: "OAT", ratio: 0.45, inputPerMonth: 7200, inputCostPer1k: 1100, upkeepMonth: 260, defaultPrice: 4300, baseYieldHa: 5700, pro: true },
   { id: "cheese", name: "⭐ Sajt (Tejüzem) / Cheese (PRO)", crop: "MILK", ratio: 0.60, inputPerMonth: 10000, inputCostPer1k: 720, upkeepMonth: 220, defaultPrice: 2650, baseYieldHa: 12000, pro: true }
 ];
 
-// Implements with TractorMatchShop characteristics
 const IMPLEMENTS = [
   { name: "Eke 3.5m / Plow 3.5m (3-pt)", shopHp: 180, type: "3pt" },
   { name: "Kultivátor 6m / Cultivator 6m", shopHp: 240, type: "heavy" },
@@ -351,6 +353,11 @@ function applyTranslations() {
     badge.textContent = state.proUnlocked ? t("proActiveBadge") : "BETA";
     badge.className = state.proUnlocked ? "badge badge-pro" : "badge";
   }
+
+  const dropOverlay = document.getElementById("fpDropOverlay");
+  if (dropOverlay) {
+    dropOverlay.textContent = t("dropBanner");
+  }
 }
 
 function populateSelects() {
@@ -399,7 +406,6 @@ function calculateProduction() {
   state.yieldBonus = yieldBonus;
   state.priceOverride = sellPrice;
 
-  // ProductionProfit_HUD formula: net profit per 1000L output
   const inputNeededFor1kOut = 1000 / recipe.ratio;
   const rawCostFor1kOut = (inputNeededFor1kOut / 1000) * recipe.inputCostPer1k;
   const monthlyOutK = (recipe.inputPerMonth * recipe.ratio) / 1000;
@@ -407,11 +413,9 @@ function calculateProduction() {
   const netProfit1k = sellPrice - rawCostFor1kOut - upkeepPer1kOut;
   const marginPct = sellPrice > 0 ? (netProfit1k / sellPrice) * 100 : 0;
 
-  // ProductionSupplyInfo formula: supply duration (1 FS25 month = 24 in-game hours at 1-day/month)
   const monthsLeft = recipe.inputPerMonth > 0 ? stockL / recipe.inputPerMonth : 0;
   const hoursLeft = monthsLeft * 24;
 
-  // Required annual hectares for 12 months operation
   const annualInputNeeded = recipe.inputPerMonth * 12;
   const effectiveYieldPerHa = recipe.baseYieldHa * (1 + yieldBonus / 100);
   const reqHa = effectiveYieldPerHa > 0 ? annualInputNeeded / effectiveYieldPerHa : 0;
@@ -440,7 +444,6 @@ function calculateTractorMatch() {
   else if (hp <= 170) recommendedProfile = t("profAgile");
 
   IMPLEMENTS.forEach(imp => {
-    // TractorMatchShop formula: realistic HP = shopHp * 1.25 * terrainMult, min threshold = shopHp * 1.12 * terrainMult
     const idealHp = Math.round(imp.shopHp * 1.25 * terrain);
     const minHp = Math.round(imp.shopHp * 1.12 * terrain);
 
@@ -560,6 +563,27 @@ function matchBestRecipeForFillType(fillType) {
   return null;
 }
 
+function handleJsonContent(jsonText) {
+  try {
+    const loaded = JSON.parse(jsonText);
+    if (loaded && Array.isArray(loaded.fields)) {
+      state = { ...state, ...loaded };
+      populateSelects();
+      document.getElementById("stockInput").value = state.stockL;
+      document.getElementById("yieldBonus").value = state.yieldBonus;
+      document.getElementById("priceOverride").value = state.priceOverride;
+      document.getElementById("tractorHp").value = state.tractorHp;
+      calculateProduction();
+      calculateTractorMatch();
+      renderFields();
+      renderXmlBadges();
+      updateCustomTractorSelect();
+    }
+  } catch (err) {
+    alert("Hibás JSON fájl.");
+  }
+}
+
 function handleXmlContent(xmlText, fileName) {
   const parser = new DOMParser();
   const doc = parser.parseFromString(xmlText, "application/xml");
@@ -570,7 +594,6 @@ function handleXmlContent(xmlText, fileName) {
 
   let summaryParts = [];
 
-  // 1. Check if this is FS25_FarmPlanner_Export.xml from our companion mod
   const exportRoot = doc.querySelector("farmPlannerExport");
   if (exportRoot) {
     const newFields = [];
@@ -654,7 +677,6 @@ function handleXmlContent(xmlText, fileName) {
     return;
   }
 
-  // 2. Fallback: standard FS25 savegame farmland.xml / placeables.xml / vehicles.xml
   const farmlands = doc.querySelectorAll("farmlands > farmland");
   if (farmlands.length > 0) {
     const owned = [];
@@ -711,7 +733,78 @@ function handleXmlContent(xmlText, fileName) {
   alert(`${t("xmlLoadedMsg")}${fileName}${summaryParts.length ? " (" + summaryParts.join(", ") + ")" : ""}`);
 }
 
+function processDroppedOrSelectedFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const content = ev.target.result;
+    if (file.name.toLowerCase().endsWith(".json")) {
+      handleJsonContent(content);
+    } else {
+      handleXmlContent(content, file.name);
+    }
+  };
+  reader.readAsText(file);
+}
+
+function setupGlobalDragAndDrop() {
+  const overlay = document.createElement("div");
+  overlay.id = "fpDropOverlay";
+  overlay.textContent = t("dropBanner");
+  Object.assign(overlay.style, {
+    position: "fixed",
+    inset: "0",
+    background: "rgba(15, 23, 42, 0.88)",
+    border: "3px dashed #4ade80",
+    color: "#4ade80",
+    display: "none",
+    alignItems: "center",
+    justifyContent: "center",
+    fontSize: "1.25rem",
+    fontWeight: "700",
+    zIndex: "9999",
+    pointerEvents: "none"
+  });
+  document.body.appendChild(overlay);
+
+  let dragCounter = 0;
+
+  window.addEventListener("dragenter", e => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragCounter++;
+    overlay.style.display = "flex";
+  });
+
+  window.addEventListener("dragover", e => {
+    e.preventDefault();
+    e.stopPropagation();
+  });
+
+  window.addEventListener("dragleave", e => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragCounter--;
+    if (dragCounter <= 0) {
+      dragCounter = 0;
+      overlay.style.display = "none";
+    }
+  });
+
+  window.addEventListener("drop", e => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragCounter = 0;
+    overlay.style.display = "none";
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      processDroppedOrSelectedFile(e.dataTransfer.files[0]);
+    }
+  });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
+  setupGlobalDragAndDrop();
+
   const langSelect = document.getElementById("langSelect");
   langSelect.value = state.lang;
   langSelect.addEventListener("change", () => {
@@ -769,20 +862,16 @@ document.addEventListener("DOMContentLoaded", () => {
     renderFields();
   });
 
-  // XML Import button
   const xmlBtn = document.getElementById("xmlImportBtn");
   const xmlInput = document.getElementById("xmlFileInput");
   xmlBtn.addEventListener("click", () => xmlInput.click());
   xmlInput.addEventListener("change", e => {
     const file = e.target.files[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = ev => handleXmlContent(ev.target.result, file.name);
-    reader.readAsText(file);
+    processDroppedOrSelectedFile(file);
     xmlInput.value = "";
   });
 
-  // JSON Export / Import
   document.getElementById("exportBtn").addEventListener("click", () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
@@ -796,32 +885,10 @@ document.addEventListener("DOMContentLoaded", () => {
   importInput.addEventListener("change", e => {
     const file = e.target.files[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = ev => {
-      try {
-        const loaded = JSON.parse(ev.target.result);
-        if (loaded && Array.isArray(loaded.fields)) {
-          state = { ...state, ...loaded };
-          populateSelects();
-          document.getElementById("stockInput").value = state.stockL;
-          document.getElementById("yieldBonus").value = state.yieldBonus;
-          document.getElementById("priceOverride").value = state.priceOverride;
-          document.getElementById("tractorHp").value = state.tractorHp;
-          calculateProduction();
-          calculateTractorMatch();
-          renderFields();
-          renderXmlBadges();
-          updateCustomTractorSelect();
-        }
-      } catch (err) {
-        alert("Hibás JSON fájl.");
-      }
-    };
-    reader.readAsText(file);
+    processDroppedOrSelectedFile(file);
     importInput.value = "";
   });
 
-  // PRO Waitlist Modal
   const proModal = document.getElementById("proModal");
   document.getElementById("proBtn").addEventListener("click", () => {
     proModal.classList.remove("hidden");
