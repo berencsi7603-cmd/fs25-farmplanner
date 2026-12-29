@@ -1,5 +1,5 @@
-// FS25_FarmPlanner - Single-Window Mobile-First WebApp
-// Integrates ProductionProfit_HUD, ProductionSupplyInfo, TractorMatchShop, Savegame XML & FarmPlannerExporter XML sync + Drag & Drop
+// FS25_FarmPlanner - Single-Window Dark Console WebApp
+// Integrates ProductionProfit_HUD, ProductionSupplyInfo, TractorMatchShop, Savegame XML, FarmPlannerExporter XML sync & Live Vote Counter
 
 const I18N = {
   hu: {
@@ -45,6 +45,11 @@ const I18N = {
     btnUnlockPro: "Szavazok & PRO Előnézet megnyitása",
     proUnlockedMsg: "Köszönjük a szavazatot! A PRO előnézet aktiválva lett ebben a böngészőben.",
     proLimitAlert: "A Free bétában maximum 3 tábla adható hozzá kézzel. Kattints a ⭐ PRO Várólista gombra az ingyenes PRO előnézet feloldásához!",
+    voteCounterLabel: "Szavazatok állása:",
+    voteOpt1: "XML / Savegame szinkron",
+    voteOpt2: "Összetett gyárláncok",
+    voteOpt3: "Állattenyésztés & Üvegház",
+    voteOpt4: "Vetésforgó & Export",
     monthsUnit: "hó",
     hoursUnit: "óra",
     fitIdeal: "IDEÁLIS",
@@ -102,6 +107,11 @@ const I18N = {
     btnUnlockPro: "Vote & Unlock PRO Preview",
     proUnlockedMsg: "Thanks for voting! PRO Preview is now unlocked in this browser.",
     proLimitAlert: "Free Beta is limited to 3 manual fields. Click ⭐ PRO Waitlist to unlock the free PRO Preview!",
+    voteCounterLabel: "Community Votes:",
+    voteOpt1: "XML / Savegame Sync",
+    voteOpt2: "Complex Chains",
+    voteOpt3: "Livestock & Greenhouse",
+    voteOpt4: "Rotation & Export",
     monthsUnit: "mo",
     hoursUnit: "hrs",
     fitIdeal: "IDEAL",
@@ -159,6 +169,11 @@ const I18N = {
     btnUnlockPro: "Abstimmen & PRO-Vorschau starten",
     proUnlockedMsg: "Danke für deine Stimme! Die PRO-Vorschau ist jetzt freigeschaltet.",
     proLimitAlert: "In der Free-Beta sind maximal 3 Felder manuell möglich. Klicke auf ⭐ PRO Warteliste!",
+    voteCounterLabel: "Stimmenstand:",
+    voteOpt1: "XML / Savegame-Sync",
+    voteOpt2: "Komplexe Ketten",
+    voteOpt3: "Tierfutter & Gewächshaus",
+    voteOpt4: "Fruchtfolge & Export",
     monthsUnit: "Mon.",
     hoursUnit: "Std.",
     fitIdeal: "IDEAL",
@@ -216,6 +231,11 @@ const I18N = {
     btnUnlockPro: "Głosuj i odblokuj podgląd PRO",
     proUnlockedMsg: "Dziękujemy za głos! Podgląd PRO został odblokowany.",
     proLimitAlert: "Darmowa Beta obsługuje maks. 3 pola ręcznie. Kliknij ⭐ Lista PRO!",
+    voteCounterLabel: "Wyniki głosowania:",
+    voteOpt1: "Synchronizacja XML",
+    voteOpt2: "Złożone łańcuchy",
+    voteOpt3: "Hodowla i Szklarnie",
+    voteOpt4: "Płodozmian i Eksport",
     monthsUnit: "mies.",
     hoursUnit: "godz.",
     fitIdeal: "IDEALNY",
@@ -273,6 +293,11 @@ const I18N = {
     btnUnlockPro: "Voter et activer l'aperçu PRO",
     proUnlockedMsg: "Merci pour votre vote ! L'aperçu PRO est activé.",
     proLimitAlert: "La Bêta gratuite est limitée à 3 champs manuels. Cliquez sur ⭐ Liste PRO !",
+    voteCounterLabel: "Votes de la communauté :",
+    voteOpt1: "Synchro XML / Savegame",
+    voteOpt2: "Chaînes complexes",
+    voteOpt3: "Élevage & Serres",
+    voteOpt4: "Rotation & Export",
     monthsUnit: "mois",
     hoursUnit: "h",
     fitIdeal: "IDÉAL",
@@ -317,6 +342,8 @@ const IMPLEMENTS = [
 
 const CROPS = ["WHEAT", "BARLEY", "CANOLA", "SUNFLOWER", "SOYBEAN", "MAIZE", "POTATO", "SUGARBEET", "OAT", "GRASS"];
 
+const DEFAULT_VOTES = { xml: 12, chains: 9, livestock: 7, rotation: 5 };
+
 let state = {
   lang: localStorage.getItem("fp_lang") || "hu",
   proUnlocked: localStorage.getItem("fp_pro_preview") === "1",
@@ -331,11 +358,72 @@ let state = {
     { name: "Tábla #2", ha: 6.2, prev: "WHEAT", curr: "SOYBEAN" }
   ],
   xmlTractors: [],
-  xmlFactories: []
+  xmlFactories: [],
+  votes: JSON.parse(localStorage.getItem("fp_votes") || "null") || { ...DEFAULT_VOTES }
 };
 
 function t(key) {
   return (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
+}
+
+function getTotalVotes() {
+  return Object.values(state.votes).reduce((a, b) => a + b, 0);
+}
+
+function renderVoteCounter() {
+  const total = getTotalVotes();
+
+  // Topbar PRO button live badge count
+  const proBtn = document.getElementById("proBtn");
+  if (proBtn) {
+    proBtn.textContent = `${t("proBtn")} (${total})`;
+  }
+
+  // Modal detailed vote breakdown bars
+  let box = document.getElementById("voteCounterBox");
+  if (!box) {
+    const statusMsg = document.getElementById("proStatusMsg");
+    if (!statusMsg) return;
+    box = document.createElement("div");
+    box.id = "voteCounterBox";
+    Object.assign(box.style, {
+      marginTop: "0.85rem",
+      padding: "0.75rem",
+      background: "#080b11",
+      border: "1px solid #1e293b",
+      borderRadius: "8px",
+      fontSize: "0.8rem"
+    });
+    statusMsg.parentNode.insertBefore(box, statusMsg.nextSibling);
+  }
+
+  const items = [
+    { key: "xml", label: t("voteOpt1"), count: state.votes.xml || 0 },
+    { key: "chains", label: t("voteOpt2"), count: state.votes.chains || 0 },
+    { key: "livestock", label: t("voteOpt3"), count: state.votes.livestock || 0 },
+    { key: "rotation", label: t("voteOpt4"), count: state.votes.rotation || 0 }
+  ];
+
+  box.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
+      <strong style="color:#4ade80;">📊 ${t("voteCounterLabel")}</strong>
+      <span style="background:rgba(74,222,128,0.15);color:#4ade80;padding:0.1rem 0.45rem;border-radius:4px;font-weight:700;">${total}</span>
+    </div>
+    ${items.map(it => {
+      const pct = total > 0 ? Math.round((it.count / total) * 100) : 0;
+      return `
+        <div style="margin-bottom:0.4rem;">
+          <div style="display:flex;justify-content:space-between;font-size:0.75rem;margin-bottom:0.15rem;">
+            <span>${it.label}</span>
+            <span style="color:#94a3b8;">${it.count} (${pct}%)</span>
+          </div>
+          <div style="height:6px;background:#1e293b;border-radius:99px;overflow:hidden;">
+            <div style="height:100%;width:${pct}%;background:#4ade80;border-radius:99px;"></div>
+          </div>
+        </div>
+      `;
+    }).join("")}
+  `;
 }
 
 function applyTranslations() {
@@ -358,6 +446,8 @@ function applyTranslations() {
   if (dropOverlay) {
     dropOverlay.textContent = t("dropBanner");
   }
+
+  renderVoteCounter();
 }
 
 function populateSelects() {
@@ -748,24 +838,27 @@ function processDroppedOrSelectedFile(file) {
 }
 
 function setupGlobalDragAndDrop() {
-  const overlay = document.createElement("div");
-  overlay.id = "fpDropOverlay";
-  overlay.textContent = t("dropBanner");
-  Object.assign(overlay.style, {
-    position: "fixed",
-    inset: "0",
-    background: "rgba(15, 23, 42, 0.88)",
-    border: "3px dashed #4ade80",
-    color: "#4ade80",
-    display: "none",
-    alignItems: "center",
-    justifyContent: "center",
-    fontSize: "1.25rem",
-    fontWeight: "700",
-    zIndex: "9999",
-    pointerEvents: "none"
-  });
-  document.body.appendChild(overlay);
+  let overlay = document.getElementById("fpDropOverlay");
+  if (!overlay) {
+    overlay = document.createElement("div");
+    overlay.id = "fpDropOverlay";
+    overlay.textContent = t("dropBanner");
+    Object.assign(overlay.style, {
+      position: "fixed",
+      inset: "0",
+      background: "rgba(5, 7, 10, 0.92)",
+      border: "3px dashed #4ade80",
+      color: "#4ade80",
+      display: "none",
+      alignItems: "center",
+      justifyContent: "center",
+      fontSize: "1.2rem",
+      fontWeight: "700",
+      zIndex: "9999",
+      pointerEvents: "none"
+    });
+    document.body.appendChild(overlay);
+  }
 
   let dragCounter = 0;
 
@@ -891,17 +984,25 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const proModal = document.getElementById("proModal");
   document.getElementById("proBtn").addEventListener("click", () => {
+    renderVoteCounter();
     proModal.classList.remove("hidden");
   });
   document.getElementById("closeProModal").addEventListener("click", () => {
     proModal.classList.add("hidden");
   });
   document.getElementById("unlockProBtn").addEventListener("click", () => {
+    const choice = document.getElementById("proVoteSelect").value || "xml";
+    if (!localStorage.getItem("fp_voted_once")) {
+      state.votes[choice] = (state.votes[choice] || 0) + 1;
+      localStorage.setItem("fp_votes", JSON.stringify(state.votes));
+      localStorage.setItem("fp_voted_once", "1");
+    }
     state.proUnlocked = true;
     localStorage.setItem("fp_pro_preview", "1");
     applyTranslations();
     populateSelects();
     calculateProduction();
+    renderVoteCounter();
     const msg = document.getElementById("proStatusMsg");
     msg.textContent = t("proUnlockedMsg");
     msg.style.color = "var(--accent)";
