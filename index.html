@@ -3,167 +3,189 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FS25_FarmPlanner — Farm & Production Calculator</title>
-  <link rel="stylesheet" href="style.css?v=4" />
+  <title>FS25_FarmPlanner</title>
+  <link rel="stylesheet" href="style.css?v=6" />
 </head>
 <body ondragover="event.preventDefault()" ondrop="event.preventDefault()">
-  <div id="fpDropOverlay" style="position:fixed;inset:0;background:rgba(5,7,10,0.92);border:3px dashed #4ade80;color:#4ade80;display:none;align-items:center;justify-content:center;font-size:1.2rem;font-weight:700;z-index:9999;pointer-events:none;">
-    📂 Engedd el az XML vagy JSON fájlt a betöltéshez!
+  <div id="dropOverlay" class="drop-overlay hidden">
+    <div class="drop-box" id="dropText">📂 Engedd el az XML vagy JSON fájlt a betöltéshez!</div>
   </div>
 
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <span class="logo">🚜</span>
-        <div>
-          <h1>FS25_FarmPlanner</h1>
-          <span id="modeBadge" class="badge">BETA</span>
-        </div>
+        <span class="brand-logo">🚜</span>
+        <span class="brand-title">FS25_FarmPlanner</span>
+        <span id="planBadge" class="badge badge-beta">BETA</span>
       </div>
 
-      <div class="controls">
-        <select id="langSelect" aria-label="Language">
+      <div class="topbar-actions">
+        <select id="langSelect" class="ctrl ctrl-sm" aria-label="Language">
           <option value="hu">HU</option>
           <option value="en">EN</option>
           <option value="de">DE</option>
           <option value="pl">PL</option>
           <option value="fr">FR</option>
         </select>
-        <button id="xmlImportBtn" class="btn btn-secondary" data-i18n="xmlImport">📂 XML Import</button>
-        <input type="file" id="xmlFileInput" accept=".xml,.json" hidden />
-        <button id="proBtn" class="btn btn-pro" data-i18n="proBtn">⭐ PRO Várólista</button>
+
+        <a
+          id="modsLink"
+          href="https://github.com/berencsi7603-cmd/fs25-mods/releases"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-mods"
+        >🧩 FS25 Mods</a>
+
+        <label for="xmlFileInput" class="btn btn-secondary" id="xmlImportBtn">📂 XML Import</label>
+        <input type="file" id="xmlFileInput" accept=".xml" hidden />
+
+        <button id="proModalBtn" class="btn btn-pro">⭐ PRO Várólista (0)</button>
       </div>
     </header>
 
-    <main class="grid-container">
-      <!-- PANE 1: Production Profit & Supply -->
-      <section class="card">
-        <div class="card-header">
-          <h2 data-i18n="p1Title">1. Gyártási Profit & Készlet (ProfitHUD + SupplyInfo)</h2>
-        </div>
+    <main class="main-grid">
+      <section class="panel panel-left">
+        <h2 class="panel-heading" id="sec1Title">1. PRODUCTION PROFIT & SUPPLY (PROFITHUD + SUPPLYINFO)</h2>
+
         <div class="form-grid">
-          <label>
-            <span data-i18n="lblRecipe">Termék / Gyártósor</span>
-            <select id="recipeSelect"></select>
-          </label>
-          <label>
-            <span data-i18n="lblStock">Jelenlegi alapanyag (L)</span>
-            <input type="number" id="stockInput" value="30000" min="0" step="500" />
-          </label>
-          <label>
-            <span data-i18n="lblYieldBonus">Tábla hozambónusz (%)</span>
-            <input type="number" id="yieldBonus" value="70" min="0" max="150" step="5" />
-          </label>
-          <label>
-            <span data-i18n="lblPriceOverride">Eladási ár (€ / 1000L)</span>
-            <input type="number" id="priceOverride" value="920" min="0" step="10" />
-          </label>
+          <div class="field">
+            <label for="recipeSelect" id="lblRecipe">Termék / Gyártósor</label>
+            <select id="recipeSelect" class="ctrl"></select>
+          </div>
+
+          <div class="field">
+            <label for="stockInput" id="lblStock">Jelenlegi alapanyag-készlet (L)</label>
+            <input type="number" id="stockInput" class="ctrl" value="30000" min="0" step="500" />
+          </div>
+
+          <div class="field">
+            <label for="yieldBonusInput" id="lblYieldBonus">Tábla hozambónusz (%)</label>
+            <input type="number" id="yieldBonusInput" class="ctrl" value="70" min="0" max="150" step="5" />
+          </div>
+
+          <div class="field">
+            <label for="sellPriceInput" id="lblSellPrice">Eladási ár (€ / 1000L)</label>
+            <input type="number" id="sellPriceInput" class="ctrl" value="920" min="1" step="10" />
+          </div>
         </div>
 
-        <div class="stats-row">
-          <div class="stat-box">
-            <span class="stat-label" data-i18n="statNetProfit">Nettó profit / 1000L</span>
-            <strong class="stat-val" id="netProfitVal">+0 €</strong>
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <span class="kpi-label" id="lblNetProfit">Nettó profit / 1000L</span>
+            <span class="kpi-value text-green" id="valNetProfit">+498 €</span>
           </div>
-          <div class="stat-box">
-            <span class="stat-label" data-i18n="statMargin">Haszonkulcs</span>
-            <strong class="stat-val" id="marginVal">0%</strong>
+          <div class="kpi-box">
+            <span class="kpi-label" id="lblMargin">Haszonkulcs</span>
+            <span class="kpi-value" id="valMargin">54.1%</span>
           </div>
-          <div class="stat-box">
-            <span class="stat-label" data-i18n="statSupplyDuration">Készlet hatótáv</span>
-            <strong class="stat-val" id="supplyDurationVal">0 hó</strong>
+          <div class="kpi-box">
+            <span class="kpi-label" id="lblDuration">Készlet hatótáv</span>
+            <span class="kpi-value" id="valDuration">2.0 hó (48 óra)</span>
           </div>
-          <div class="stat-box">
-            <span class="stat-label" data-i18n="statReqHa">Szükséges terület</span>
-            <strong class="stat-val" id="reqHaVal">0 ha</strong>
+          <div class="kpi-box">
+            <span class="kpi-label" id="lblAcreage">Szükséges terület</span>
+            <span class="kpi-value" id="valAcreage">11.9 ha</span>
           </div>
         </div>
       </section>
 
-      <!-- PANE 2: Tractor & Implement Matcher -->
-      <section class="card">
-        <div class="card-header">
-          <h2 data-i18n="p2Title">2. Traktor & Munkagép Párosító (TractorMatchShop)</h2>
-        </div>
+      <section class="panel panel-right">
+        <h2 class="panel-heading" id="sec2Title">2. TRACTOR & IMPLEMENT MATCHER (TRACTORMATCHSHOP)</h2>
+
         <div class="form-grid">
-          <label>
-            <span data-i18n="lblTractorHp">Vontató teljesítmény (LE)</span>
-            <input type="number" id="tractorHp" value="240" min="20" max="1000" step="5" />
-          </label>
-          <label>
-            <span data-i18n="lblTerrain">Terepviszonyok</span>
-            <select id="terrainSelect">
-              <option value="1.0" data-i18n="terrFlat">Sík terep (1.0x)</option>
-              <option value="1.15" data-i18n="terrHilly">Dombos terep (1.15x)</option>
-              <option value="1.28" data-i18n="terrSteep">Meredek lejtő (1.28x)</option>
+          <div class="field">
+            <label for="tractorHpInput" id="lblTractorHp">Vontató LE</label>
+            <div class="tractor-input-row">
+              <input type="number" id="tractorHpInput" class="ctrl" value="240" min="20" max="1500" step="5" />
+              <select id="myTractorSelect" class="ctrl hidden" aria-label="Imported Tractors"></select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="terrainSelect" id="lblTerrain">Terepviszonyok</label>
+            <select id="terrainSelect" class="ctrl">
+              <option value="1.0" id="optFlat">Sík terep (1.0x)</option>
+              <option value="1.15" id="optHilly">Dombvidék (1.15x)</option>
+              <option value="1.30" id="optSteep">Meredek lejtők (1.30x)</option>
             </select>
-          </label>
-          <label id="customTractorWrap" style="display:none; grid-column: 1 / -1;">
-            <span data-i18n="lblCustomTractor">Saját gép választása (XML)</span>
-            <select id="customTractorSelect"></select>
-          </label>
-        </div>
-        <div class="match-list" id="matchList"></div>
-        <p class="hint" id="matchProfileNote"></p>
-      </section>
-
-      <!-- PANE 3: Farm Fields, Crop Rotation & Savegame Sync -->
-      <section class="card card-wide">
-        <div class="card-header">
-          <h2 data-i18n="p3Title">3. Táblák, Vetésforgó & Savegame Szinkron</h2>
-          <span class="badge" id="totalHaBadge">0.0 ha</span>
+          </div>
         </div>
 
-        <div class="field-add-row">
-          <input type="text" id="fieldName" placeholder="Tábla #1" />
-          <input type="number" id="fieldHa" value="4.5" min="0.1" step="0.1" />
-          <select id="prevCrop"></select>
-          <select id="currCrop"></select>
-          <button id="addFieldBtn" class="btn btn-primary" data-i18n="btnAddField">+ Tábla</button>
-        </div>
-
-        <div id="xmlSummaryBadges" class="xml-badges"></div>
-        <div class="fields-list" id="fieldsList"></div>
-
-        <div class="footer-actions">
-          <button id="exportBtn" class="btn btn-secondary" data-i18n="btnExportJson">💾 Mentés (JSON)</button>
-          <button id="importBtn" class="btn btn-secondary" data-i18n="btnImportJson">📥 Betöltés</button>
-          <input type="file" id="importFileInput" accept=".json,.xml" hidden />
-        </div>
-        <p class="hint" data-i18n="xmlHint">Tipp: Kattints a 📂 XML Import gombra, vagy húzd be bárhová az ablakba az FS25_FarmPlanner_Export.xml fájlt!</p>
+        <div id="implementList" class="implement-list"></div>
+        <div class="profile-note" id="profileNote">Ajánlott profil: Univerzális közép-/nagytraktor</div>
       </section>
     </main>
+
+    <section class="panel panel-bottom">
+      <div class="panel-header-row">
+        <h2 class="panel-heading" id="sec3Title">3. FIELDS, CROP ROTATION & SAVEGAME SYNC</h2>
+        <span class="pill-total" id="totalHaBadge">10.7 ha</span>
+      </div>
+
+      <div class="add-field-row">
+        <input type="text" id="fieldNameInput" class="ctrl" placeholder="Tábla #3" />
+        <input type="number" id="fieldHaInput" class="ctrl" value="4.5" min="0.1" step="0.1" />
+        <select id="prevCropSelect" class="ctrl"></select>
+        <select id="currCropSelect" class="ctrl"></select>
+        <button id="addFieldBtn" class="btn btn-green">+ Tábla</button>
+      </div>
+
+      <div id="fieldList" class="field-list"></div>
+
+      <div class="footer-bar">
+        <div class="footer-actions">
+          <button id="saveJsonBtn" class="btn btn-secondary">💾 Mentés (JSON)</button>
+          <label for="jsonFileInput" class="btn btn-secondary" id="loadJsonBtn">📂 Betöltés</label>
+          <input type="file" id="jsonFileInput" accept=".json" hidden />
+        </div>
+        <div class="footer-tip" id="footerTip">
+          Tipp: Kattints az XML Import gombra, vagy húzd rá az FS25_FarmPlanner_Export.xml fájlt bárhová az ablakra!
+        </div>
+      </div>
+    </section>
   </div>
 
-  <!-- PRO Waitlist Modal -->
-  <div id="proModal" class="modal hidden">
+  <div id="proModal" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-header">
-        <h3 data-i18n="proTitle">⭐ FS25_FarmPlanner PRO — Várólista & Szavazás</h3>
-        <button id="closeProModal" class="btn-icon">✕</button>
+        <h3 id="modalTitle">⭐ FS25_FarmPlanner PRO — Várólista & Funkciószavazás</h3>
+        <button id="closeModalBtn" class="btn-icon" aria-label="Close">✕</button>
       </div>
-      <p data-i18n="proDesc">A nyilvános béta alatt ingyen kipróbálhatod a PRO funkciókat! Szavazz, melyik funkciót várod a legjobban:</p>
-      <ul class="pro-list">
-        <li>✅ <span data-i18n="proFeat1">Korlátlan táblaszám és teljes modSettings / savegame XML szinkron</span></li>
-        <li>✅ <span data-i18n="proFeat2">Összetett gyártási láncok (Torta, Chips, Gabonapehely, Tejüzem)</span></li>
-        <li>✅ <span data-i18n="proFeat3">Állattenyésztési takarmány- és üvegház-kalkulátor</span></li>
-        <li>✅ <span data-i18n="proFeat4">Többéves vetésforgó optimalizáló & PDF/Excel export</span></li>
-      </ul>
-      <div class="license-box">
-        <label style="display:block;margin-bottom:0.4rem;font-size:0.85rem;color:var(--muted);" data-i18n="proVotePrompt">Melyik funkció a legfontosabb számodra?</label>
-        <select id="proVoteSelect" style="width:100%;margin-bottom:0.6rem;">
-          <option value="xml">1. Teljes XML / Savegame szinkron</option>
-          <option value="chains">2. Összetett gyárláncok (Torta, Chips, Tejüzem)</option>
-          <option value="livestock">3. Állattenyésztés & Üvegház kalkulátor</option>
-          <option value="rotation">4. Többéves vetésforgó & Excel/PDF export</option>
-        </select>
-        <input type="text" id="proEmailInput" style="width:100%;margin-bottom:0.6rem;" data-i18n-placeholder="proEmailPlaceholder" placeholder="Opcionális email / Discord név (értesítéshez)" />
-        <button id="unlockProBtn" class="btn btn-pro" style="width:100%;" data-i18n="btnUnlockPro">Szavazok & PRO Előnézet megnyitása</button>
+
+      <p class="modal-desc" id="modalDesc">
+        Szavazz, melyik PRO funkciót várod a legjobban! A szavazás után azonnal kipróbálhatod a PRO előnézetet is.
+      </p>
+
+      <div class="vote-options" id="voteOptions">
+        <label class="vote-item">
+          <input type="radio" name="proFeature" value="bulk_xml" checked />
+          <span id="vOpt1">Tömeges Savegame XML szinkron + Élő telemetria</span>
+        </label>
+        <label class="vote-item">
+          <input type="radio" name="proFeature" value="complex_chains" />
+          <span id="vOpt2">Összetett gyárláncok (Pékség, Konzervgyár, Tejház)</span>
+        </label>
+        <label class="vote-item">
+          <input type="radio" name="proFeature" value="livestock" />
+          <span id="vOpt3">Állattenyésztési & Üvegházi kalkulátor</span>
+        </label>
+        <label class="vote-item">
+          <input type="radio" name="proFeature" value="multi_year" />
+          <span id="vOpt4">Többéves vetésforgó és szezonális ár-előrejelzés</span>
+        </label>
       </div>
-      <p id="proStatusMsg" class="hint"></p>
+
+      <div class="field" style="margin-top: 10px;">
+        <label for="waitlistContact" id="lblContact">Opcionális elérhetőség (Email vagy Discord név az értesítéshez):</label>
+        <input type="text" id="waitlistContact" class="ctrl" placeholder="pl. farmer@email.com vagy Farmer#1234" />
+      </div>
+
+      <div class="modal-footer">
+        <button id="submitVoteBtn" class="btn btn-pro">🗳️ Szavazok & PRO Előnézet</button>
+      </div>
     </div>
   </div>
 
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>
